@@ -828,6 +828,11 @@
     .bp-ikon, .ak-ikon { width: 44px; height: 44px; border-radius: 14px; display: grid; place-items: center; }
     .bp-ikon { background: #F5F3FF; color: #6D5BD0; border: 1px solid #DDD6FE; }
     .ak-ikon { background: #ECFDF5; color: #047857; border: 1px solid #A7F3D0; }
+    .th-sort { cursor: pointer; user-select: none; white-space: nowrap; }
+    .th-sort:hover { color: #1D4ED8; }
+    .th-sort .sort-ind { font-style: normal; font-size: 10px; margin-left: 4px; opacity: .35; }
+    .th-sort[aria-sort="ascending"], .th-sort[aria-sort="descending"] { color: #1D4ED8; }
+    .th-sort[aria-sort="ascending"] .sort-ind, .th-sort[aria-sort="descending"] .sort-ind { opacity: 1; }
   </style>
 </head>
 <body class="app-body text-slate-800 antialiased" x-data="lpmApp()" x-init="init()">
@@ -1280,7 +1285,7 @@
           <div class="card">
             <div class="scroll-x max-h-[70vh] overflow-y-auto">
               <table class="tbl">
-                <thead><tr><th>No. Bukti</th><th>Tanggal</th><th>Jenis</th><th>Penerima / Uraian</th><th class="num">Masuk</th><th class="num">Keluar</th><th>Status</th><th>Dokumen</th><th></th></tr></thead>
+                <thead><tr><th class="th-sort" @click="setSort('trx', 'noBukti')" :aria-sort="ariaSort('trx', 'noBukti')" title="Klik untuk mengurutkan">No. Bukti<i class="sort-ind" x-text="sortIcon('trx', 'noBukti')"></i></th><th class="th-sort" @click="setSort('trx', 'tanggal')" :aria-sort="ariaSort('trx', 'tanggal')" title="Klik untuk mengurutkan">Tanggal<i class="sort-ind" x-text="sortIcon('trx', 'tanggal')"></i></th><th class="th-sort" @click="setSort('trx', 'jenisLabel')" :aria-sort="ariaSort('trx', 'jenisLabel')" title="Klik untuk mengurutkan">Jenis<i class="sort-ind" x-text="sortIcon('trx', 'jenisLabel')"></i></th><th class="th-sort" @click="setSort('trx', 'namaPenerima')" :aria-sort="ariaSort('trx', 'namaPenerima')" title="Klik untuk mengurutkan">Penerima / Uraian<i class="sort-ind" x-text="sortIcon('trx', 'namaPenerima')"></i></th><th class="num th-sort" @click="setSort('trx', 'masuk')" :aria-sort="ariaSort('trx', 'masuk')" title="Klik untuk mengurutkan">Masuk<i class="sort-ind" x-text="sortIcon('trx', 'masuk')"></i></th><th class="num th-sort" @click="setSort('trx', 'keluar')" :aria-sort="ariaSort('trx', 'keluar')" title="Klik untuk mengurutkan">Keluar<i class="sort-ind" x-text="sortIcon('trx', 'keluar')"></i></th><th class="th-sort" @click="setSort('trx', 'status')" :aria-sort="ariaSort('trx', 'status')" title="Klik untuk mengurutkan">Status<i class="sort-ind" x-text="sortIcon('trx', 'status')"></i></th><th>Dokumen</th><th></th></tr></thead>
                 <tbody>
                   <template x-for="t in trxPage()" :key="t.id">
                     <tr :class="t.status === 'BATAL' && 'opacity-50'">
@@ -1356,9 +1361,9 @@
             <div class="scroll-x max-h-[70vh] overflow-y-auto">
               <table class="tbl rs-tbl text-[13px]">
                 <thead><tr>
-                  <th class="num">No</th><th class="rs-sticky">Nama Penerima</th><th>RT</th><th>Lampiran</th>
-                  <template x-for="(b, bi) in (rs?.bulan || [])" :key="b.periode"><th class="num" :class="bi + 1 === rs.bulanKini && 'rs-cur'" :title="b.label + ' ' + rs.tahun + (b.sumber ? ' · ' + b.sumber : ' · belum ada data')" x-text="b.label.substring(0, 3)"></th></template>
-                  <th class="num">Total</th><th>Terakhir</th>
+                  <th class="num">No</th><th class="th-sort rs-sticky" @click="setSort('rs', 'nama')" :aria-sort="ariaSort('rs', 'nama')" title="Klik untuk mengurutkan">Nama Penerima<i class="sort-ind" x-text="sortIcon('rs', 'nama')"></i></th><th class="th-sort" @click="setSort('rs', 'rt')" :aria-sort="ariaSort('rs', 'rt')" title="Klik untuk mengurutkan">RT<i class="sort-ind" x-text="sortIcon('rs', 'rt')"></i></th><th class="th-sort" @click="setSort('rs', 'lampiranNo')" :aria-sort="ariaSort('rs', 'lampiranNo')" title="Klik untuk mengurutkan">Lampiran<i class="sort-ind" x-text="sortIcon('rs', 'lampiranNo')"></i></th>
+                  <template x-for="(b, bi) in (rs?.bulan || [])" :key="b.periode"><th class="num th-sort" @click="setSort('rs', 'm' + bi)" :aria-sort="ariaSort('rs', 'm' + bi)" :class="bi + 1 === rs.bulanKini && 'rs-cur'" :title="b.label + ' ' + rs.tahun + (b.sumber ? ' · ' + b.sumber : ' · belum ada data')" ><span x-text="b.label.substring(0, 3)"></span><i class="sort-ind" x-text="sortIcon('rs', 'm' + bi)"></i></th></template>
+                  <th class="num th-sort" @click="setSort('rs', 'total')" :aria-sort="ariaSort('rs', 'total')" title="Klik untuk mengurutkan">Total<i class="sort-ind" x-text="sortIcon('rs', 'total')"></i></th><th class="th-sort" @click="setSort('rs', 'terakhir')" :aria-sort="ariaSort('rs', 'terakhir')" title="Klik untuk mengurutkan">Terakhir<i class="sort-ind" x-text="sortIcon('rs', 'terakhir')"></i></th>
                 </tr></thead>
                 <tbody>
                   <template x-for="(p, i) in rsRows()" :key="p.id">
@@ -1415,9 +1420,9 @@
               </div>
               <div class="scroll-x">
                 <table class="tbl">
-                  <thead><tr><th>No</th><th>Penyaluran / Pengguliran</th><th>Kode</th><th>Tgl Salur</th><th>Status</th><th class="num">Penerima</th><th class="num">Modal</th><th class="num">Total Cicilan</th><th class="num">Sisa</th><th class="num">Pemutihan</th><th class="num">Kembali</th><th></th></tr></thead>
+                  <thead><tr><th class="th-sort" @click="setSort('ku', 'no')" :aria-sort="ariaSort('ku', 'no')" title="Klik untuk mengurutkan">No<i class="sort-ind" x-text="sortIcon('ku', 'no')"></i></th><th class="th-sort" @click="setSort('ku', 'nama')" :aria-sort="ariaSort('ku', 'nama')" title="Klik untuk mengurutkan">Penyaluran / Pengguliran<i class="sort-ind" x-text="sortIcon('ku', 'nama')"></i></th><th class="th-sort" @click="setSort('ku', 'kode')" :aria-sort="ariaSort('ku', 'kode')" title="Klik untuk mengurutkan">Kode<i class="sort-ind" x-text="sortIcon('ku', 'kode')"></i></th><th class="th-sort" @click="setSort('ku', 'tanggal')" :aria-sort="ariaSort('ku', 'tanggal')" title="Klik untuk mengurutkan">Tgl Salur<i class="sort-ind" x-text="sortIcon('ku', 'tanggal')"></i></th><th class="th-sort" @click="setSort('ku', 'status')" :aria-sort="ariaSort('ku', 'status')" title="Klik untuk mengurutkan">Status<i class="sort-ind" x-text="sortIcon('ku', 'status')"></i></th><th class="num th-sort" @click="setSort('ku', 'penerima')" :aria-sort="ariaSort('ku', 'penerima')" title="Klik untuk mengurutkan">Penerima<i class="sort-ind" x-text="sortIcon('ku', 'penerima')"></i></th><th class="num th-sort" @click="setSort('ku', 'modal')" :aria-sort="ariaSort('ku', 'modal')" title="Klik untuk mengurutkan">Modal<i class="sort-ind" x-text="sortIcon('ku', 'modal')"></i></th><th class="num th-sort" @click="setSort('ku', 'cicilanTotal')" :aria-sort="ariaSort('ku', 'cicilanTotal')" title="Klik untuk mengurutkan">Total Cicilan<i class="sort-ind" x-text="sortIcon('ku', 'cicilanTotal')"></i></th><th class="num th-sort" @click="setSort('ku', 'sisa')" :aria-sort="ariaSort('ku', 'sisa')" title="Klik untuk mengurutkan">Sisa<i class="sort-ind" x-text="sortIcon('ku', 'sisa')"></i></th><th class="num th-sort" @click="setSort('ku', 'pemutihan')" :aria-sort="ariaSort('ku', 'pemutihan')" title="Klik untuk mengurutkan">Pemutihan<i class="sort-ind" x-text="sortIcon('ku', 'pemutihan')"></i></th><th class="num th-sort" @click="setSort('ku', 'kembali')" :aria-sort="ariaSort('ku', 'kembali')" title="Klik untuk mengurutkan">Kembali<i class="sort-ind" x-text="sortIcon('ku', 'kembali')"></i></th><th></th></tr></thead>
                   <tbody>
-                    <template x-for="l in lampiranList" :key="l.id">
+                    <template x-for="l in kuLamp()" :key="l.id">
                       <tr>
                         <td x-text="l.no"></td>
                         <td class="font-semibold"><button class="text-left hover:text-brand-600 hover:underline" @click="lihatPenerima({ idLampiran: l.id })" x-text="l.nama"></button></td>
@@ -1443,7 +1448,7 @@
               </div>
               <div class="scroll-x">
                 <table class="tbl">
-                  <thead><tr><th>No</th><th>Jenis Usaha</th><th class="num">Penerima</th><th class="num">Lunas</th><th class="num">Belum</th><th class="num">Pemutihan (org)</th><th class="num">Modal</th><th class="num">Total Cicilan</th><th class="num">Sisa</th><th class="num">Pemutihan</th></tr></thead>
+                  <thead><tr><th>No</th><th class="th-sort" @click="setSort('usaha', 'usaha')" :aria-sort="ariaSort('usaha', 'usaha')" title="Klik untuk mengurutkan">Jenis Usaha<i class="sort-ind" x-text="sortIcon('usaha', 'usaha')"></i></th><th class="num th-sort" @click="setSort('usaha', 'n')" :aria-sort="ariaSort('usaha', 'n')" title="Klik untuk mengurutkan">Penerima<i class="sort-ind" x-text="sortIcon('usaha', 'n')"></i></th><th class="num th-sort" @click="setSort('usaha', 'lunas')" :aria-sort="ariaSort('usaha', 'lunas')" title="Klik untuk mengurutkan">Lunas<i class="sort-ind" x-text="sortIcon('usaha', 'lunas')"></i></th><th class="num th-sort" @click="setSort('usaha', 'belum')" :aria-sort="ariaSort('usaha', 'belum')" title="Klik untuk mengurutkan">Belum<i class="sort-ind" x-text="sortIcon('usaha', 'belum')"></i></th><th class="num th-sort" @click="setSort('usaha', 'pemOrg')" :aria-sort="ariaSort('usaha', 'pemOrg')" title="Klik untuk mengurutkan">Pemutihan (org)<i class="sort-ind" x-text="sortIcon('usaha', 'pemOrg')"></i></th><th class="num th-sort" @click="setSort('usaha', 'modal')" :aria-sort="ariaSort('usaha', 'modal')" title="Klik untuk mengurutkan">Modal<i class="sort-ind" x-text="sortIcon('usaha', 'modal')"></i></th><th class="num th-sort" @click="setSort('usaha', 'cic')" :aria-sort="ariaSort('usaha', 'cic')" title="Klik untuk mengurutkan">Total Cicilan<i class="sort-ind" x-text="sortIcon('usaha', 'cic')"></i></th><th class="num th-sort" @click="setSort('usaha', 'sisa')" :aria-sort="ariaSort('usaha', 'sisa')" title="Klik untuk mengurutkan">Sisa<i class="sort-ind" x-text="sortIcon('usaha', 'sisa')"></i></th><th class="num th-sort" @click="setSort('usaha', 'pem')" :aria-sort="ariaSort('usaha', 'pem')" title="Klik untuk mengurutkan">Pemutihan<i class="sort-ind" x-text="sortIcon('usaha', 'pem')"></i></th></tr></thead>
                   <tbody>
                     <template x-for="(u, i) in rekapUsaha()" :key="u.usaha">
                       <tr>
@@ -1496,7 +1501,7 @@
             <div class="card">
               <div class="scroll-x max-h-[70vh] overflow-y-auto">
                 <table class="tbl">
-                  <thead><tr><th>No</th><th>Nama</th><th>Pengguliran</th><th>RT/RW</th><th>Usaha</th><th class="num">Modal</th><th class="num">Total Cicilan</th><th class="num">Bln Ini</th><th class="num">Sisa</th><th class="num">Pemutihan</th><th>Status</th><th></th></tr></thead>
+                  <thead><tr><th>No</th><th class="th-sort" @click="setSort('pen', 'nama')" :aria-sort="ariaSort('pen', 'nama')" title="Klik untuk mengurutkan">Nama<i class="sort-ind" x-text="sortIcon('pen', 'nama')"></i></th><th class="th-sort" @click="setSort('pen', 'lampiranNo')" :aria-sort="ariaSort('pen', 'lampiranNo')" title="Klik untuk mengurutkan">Pengguliran<i class="sort-ind" x-text="sortIcon('pen', 'lampiranNo')"></i></th><th class="th-sort" @click="setSort('pen', 'rt')" :aria-sort="ariaSort('pen', 'rt')" title="Klik untuk mengurutkan">RT/RW<i class="sort-ind" x-text="sortIcon('pen', 'rt')"></i></th><th class="th-sort" @click="setSort('pen', 'usaha')" :aria-sort="ariaSort('pen', 'usaha')" title="Klik untuk mengurutkan">Usaha<i class="sort-ind" x-text="sortIcon('pen', 'usaha')"></i></th><th class="num th-sort" @click="setSort('pen', 'modal')" :aria-sort="ariaSort('pen', 'modal')" title="Klik untuk mengurutkan">Modal<i class="sort-ind" x-text="sortIcon('pen', 'modal')"></i></th><th class="num th-sort" @click="setSort('pen', 'totalCicilan')" :aria-sort="ariaSort('pen', 'totalCicilan')" title="Klik untuk mengurutkan">Total Cicilan<i class="sort-ind" x-text="sortIcon('pen', 'totalCicilan')"></i></th><th class="num th-sort" @click="setSort('pen', 'cicilanBulanIni')" :aria-sort="ariaSort('pen', 'cicilanBulanIni')" title="Klik untuk mengurutkan">Bln Ini<i class="sort-ind" x-text="sortIcon('pen', 'cicilanBulanIni')"></i></th><th class="num th-sort" @click="setSort('pen', 'sisa')" :aria-sort="ariaSort('pen', 'sisa')" title="Klik untuk mengurutkan">Sisa<i class="sort-ind" x-text="sortIcon('pen', 'sisa')"></i></th><th class="num th-sort" @click="setSort('pen', 'totalPemutihan')" :aria-sort="ariaSort('pen', 'totalPemutihan')" title="Klik untuk mengurutkan">Pemutihan<i class="sort-ind" x-text="sortIcon('pen', 'totalPemutihan')"></i></th><th class="th-sort" @click="setSort('pen', 'status')" :aria-sort="ariaSort('pen', 'status')" title="Klik untuk mengurutkan">Status<i class="sort-ind" x-text="sortIcon('pen', 'status')"></i></th><th></th></tr></thead>
                   <tbody>
                     <template x-for="(p, i) in penFiltered()" :key="p.id">
                       <tr class="cursor-pointer" @click="openDetail(p.id)">
@@ -1747,7 +1752,7 @@
             </div>
             <div class="scroll-x max-h-[60vh] overflow-y-auto">
               <table class="tbl">
-                <thead><tr><th>Nama penerima</th><th>Pengguliran</th><th>RT / RW</th><th class="num">Modal</th><th class="num">Sisa cicilan</th><th class="num">Cicilan s.d. bulan lalu</th><th></th></tr></thead>
+                <thead><tr><th class="th-sort" @click="setSort('macet', 'nama')" :aria-sort="ariaSort('macet', 'nama')" title="Klik untuk mengurutkan">Nama penerima<i class="sort-ind" x-text="sortIcon('macet', 'nama')"></i></th><th class="th-sort" @click="setSort('macet', 'lampiranNo')" :aria-sort="ariaSort('macet', 'lampiranNo')" title="Klik untuk mengurutkan">Pengguliran<i class="sort-ind" x-text="sortIcon('macet', 'lampiranNo')"></i></th><th class="th-sort" @click="setSort('macet', 'rt')" :aria-sort="ariaSort('macet', 'rt')" title="Klik untuk mengurutkan">RT / RW<i class="sort-ind" x-text="sortIcon('macet', 'rt')"></i></th><th class="num th-sort" @click="setSort('macet', 'modal')" :aria-sort="ariaSort('macet', 'modal')" title="Klik untuk mengurutkan">Modal<i class="sort-ind" x-text="sortIcon('macet', 'modal')"></i></th><th class="num th-sort" @click="setSort('macet', 'sisaBersih')" :aria-sort="ariaSort('macet', 'sisaBersih')" title="Klik untuk mengurutkan">Sisa cicilan<i class="sort-ind" x-text="sortIcon('macet', 'sisaBersih')"></i></th><th class="num th-sort" @click="setSort('macet', 'cicilanLalu')" :aria-sort="ariaSort('macet', 'cicilanLalu')" title="Klik untuk mengurutkan">Cicilan s.d. bulan lalu<i class="sort-ind" x-text="sortIcon('macet', 'cicilanLalu')"></i></th><th></th></tr></thead>
                 <tbody>
                   <template x-for="p in anMacet()" :key="p.id + p.lampiranId">
                     <tr>
@@ -1775,7 +1780,7 @@
             </div>
             <div class="scroll-x max-h-[70vh] overflow-y-auto">
               <table class="tbl">
-                <thead><tr><th>Nama penerima</th><th>RT / RW</th><th class="num">Lampiran</th><th class="num">Modal</th><th class="num">Cicilan bulan ini</th><th class="num">Sisa</th><th>Status</th><th>Perkiraan lunas</th></tr></thead>
+                <thead><tr><th class="th-sort" @click="setSort('agr', 'nama')" :aria-sort="ariaSort('agr', 'nama')" title="Klik untuk mengurutkan">Nama penerima<i class="sort-ind" x-text="sortIcon('agr', 'nama')"></i></th><th class="th-sort" @click="setSort('agr', 'rt')" :aria-sort="ariaSort('agr', 'rt')" title="Klik untuk mengurutkan">RT / RW<i class="sort-ind" x-text="sortIcon('agr', 'rt')"></i></th><th class="num th-sort" @click="setSort('agr', 'jml')" :aria-sort="ariaSort('agr', 'jml')" title="Klik untuk mengurutkan">Lampiran<i class="sort-ind" x-text="sortIcon('agr', 'jml')"></i></th><th class="num th-sort" @click="setSort('agr', 'modal')" :aria-sort="ariaSort('agr', 'modal')" title="Klik untuk mengurutkan">Modal<i class="sort-ind" x-text="sortIcon('agr', 'modal')"></i></th><th class="num th-sort" @click="setSort('agr', 'cicilan')" :aria-sort="ariaSort('agr', 'cicilan')" title="Klik untuk mengurutkan">Cicilan bulan ini<i class="sort-ind" x-text="sortIcon('agr', 'cicilan')"></i></th><th class="num th-sort" @click="setSort('agr', 'sisa')" :aria-sort="ariaSort('agr', 'sisa')" title="Klik untuk mengurutkan">Sisa<i class="sort-ind" x-text="sortIcon('agr', 'sisa')"></i></th><th class="th-sort" @click="setSort('agr', 'status')" :aria-sort="ariaSort('agr', 'status')" title="Klik untuk mengurutkan">Status<i class="sort-ind" x-text="sortIcon('agr', 'status')"></i></th><th class="th-sort" @click="setSort('agr', 'lunasBln')" :aria-sort="ariaSort('agr', 'lunasBln')" title="Klik untuk mengurutkan">Perkiraan lunas<i class="sort-ind" x-text="sortIcon('agr', 'lunasBln')"></i></th></tr></thead>
                 <tbody>
                   <template x-for="a in anAgregasiF()" :key="a.key">
                     <tr>
@@ -1811,9 +1816,9 @@
           </div>
           <div class="card scroll-x">
             <table class="tbl">
-              <thead><tr><th>Tanggal</th><th>Nomor</th><th>Jenis</th><th>Perihal</th><th>Tujuan / Penerima</th><th class="num">Nominal</th><th>Dibuat</th><th></th></tr></thead>
+              <thead><tr><th class="th-sort" @click="setSort('surat', 'tanggal')" :aria-sort="ariaSort('surat', 'tanggal')" title="Klik untuk mengurutkan">Tanggal<i class="sort-ind" x-text="sortIcon('surat', 'tanggal')"></i></th><th class="th-sort" @click="setSort('surat', 'nomor')" :aria-sort="ariaSort('surat', 'nomor')" title="Klik untuk mengurutkan">Nomor<i class="sort-ind" x-text="sortIcon('surat', 'nomor')"></i></th><th class="th-sort" @click="setSort('surat', 'jenis')" :aria-sort="ariaSort('surat', 'jenis')" title="Klik untuk mengurutkan">Jenis<i class="sort-ind" x-text="sortIcon('surat', 'jenis')"></i></th><th class="th-sort" @click="setSort('surat', 'perihal')" :aria-sort="ariaSort('surat', 'perihal')" title="Klik untuk mengurutkan">Perihal<i class="sort-ind" x-text="sortIcon('surat', 'perihal')"></i></th><th class="th-sort" @click="setSort('surat', 'tujuan')" :aria-sort="ariaSort('surat', 'tujuan')" title="Klik untuk mengurutkan">Tujuan / Penerima<i class="sort-ind" x-text="sortIcon('surat', 'tujuan')"></i></th><th class="num th-sort" @click="setSort('surat', 'nominal')" :aria-sort="ariaSort('surat', 'nominal')" title="Klik untuk mengurutkan">Nominal<i class="sort-ind" x-text="sortIcon('surat', 'nominal')"></i></th><th class="th-sort" @click="setSort('surat', 'pada')" :aria-sort="ariaSort('surat', 'pada')" title="Klik untuk mengurutkan">Dibuat<i class="sort-ind" x-text="sortIcon('surat', 'pada')"></i></th><th></th></tr></thead>
               <tbody>
-                <template x-for="s in suratRows" :key="s.id">
+                <template x-for="s in suratView()" :key="s.id">
                   <tr><td class="whitespace-nowrap" x-text="s.tanggal"></td><td class="text-xs font-mono" x-text="s.nomor"></td><td><span class="badge bg-brand-100 text-brand-700" x-text="s.jenis.replace('_', ' ')"></span></td>
                     <td class="min-w-[220px]" x-text="s.perihal"></td><td class="text-xs" x-text="s.tujuan"></td><td class="num" x-text="s.nominal ? rp(s.nominal) : ''"></td>
                     <td class="text-xs text-slate-500"><span x-text="s.oleh"></span><br><span x-text="s.pada"></span></td>
@@ -3928,7 +3933,7 @@
         },
         penFiltered() {
           const f = this.penFilter, q = String(f.q || '').toLowerCase().trim();
-          return this.penAll.filter(p => {
+          const rows = this.penAll.filter(p => {
             if (f.status === 'NONAKTIF') { if (p.statusData !== 'NONAKTIF') return false; }
             else { if (p.statusData === 'NONAKTIF') return false; if (f.status && p.status !== f.status) return false; }
             if (f.idLampiran && p.idLampiran !== f.idLampiran) return false;
@@ -3938,6 +3943,7 @@
             if (q && (p.nama + ' ' + p.usaha + ' ' + p.ket + ' ' + p.lampiran + ' ' + p.id).toLowerCase().indexOf(q) < 0) return false;
             return true;
           }).sort((a, b) => a.lampiranNo - b.lampiranNo || a.no - b.no);
+          return this.sortir('pen', rows);
         },
         penTotalF() {
           const t = { modal: 0, totalCicilan: 0, sisa: 0, pemutihan: 0, ini: 0 };
@@ -3957,7 +3963,7 @@
             g.n++; g.modal += p.modal; g.cic += p.totalCicilan; g.sisa += p.sisa; g.pem += p.totalPemutihan;
             if (p.status === 'LUNAS') g.lunas++; else if (p.status === 'PEMUTIHAN') g.pemOrg++; else g.belum++;
           });
-          return Object.values(m).sort((a, b) => b.n - a.n || a.usaha.localeCompare(b.usaha, 'id'));
+          return this.sortir('usaha', Object.values(m).sort((a, b) => b.n - a.n || a.usaha.localeCompare(b.usaha, 'id')));
         },
         sumBy(arr, k) { return (arr || []).reduce((a, x) => a + (Number(x[k]) || 0), 0); },
         filterAktif() { const f = this.penFilter; return !!(f.q || f.idLampiran || f.usaha || f.rt || f.rw || f.status); },
@@ -3986,7 +3992,7 @@
             await this.siapkanAsetPdf();
             const lamp = await this.api('listLampiran', {}, true);
             if (lamp) this.lampiranList = lamp;
-            PDFLPM.rekapKelompok(this.lampiranList, this.rekapUsaha(), this.user?.nama).save('Rekap Kelompok Usaha Dana PEM ' + this.stamp() + '.pdf');
+            PDFLPM.rekapKelompok(this.kuLamp(), this.rekapUsaha(), this.user?.nama).save('Rekap Kelompok Usaha Dana PEM ' + this.stamp() + '.pdf');
           } catch (e) { this.toast('Gagal membuat PDF: ' + e.message, 'error'); }
           finally { this.busy.pdfKu = false; }
         },
@@ -4330,7 +4336,8 @@
           const r = await this.api('listTransaksi', this.trxFilter);
           if (r) { this.trxRows = r.rows; this.trxTotal = r.total; this.trxPageNo = 1; }
         },
-        trxPage() { const s = (this.trxPageNo - 1) * this.pageSize; return this.trxRows.slice(s, s + this.pageSize); },
+        trxSorted() { return this.sortir('trx', this.trxRows); },
+        trxPage() { const s = (this.trxPageNo - 1) * this.pageSize; return this.trxSorted().slice(s, s + this.pageSize); },
         tahunList() { const y = new Date().getFullYear(); const out = []; for (let i = y + 1; i >= 2013; i--) out.push(i); return out; },
         openEditTrx(t) {
           this.fTrx = { id: t.id, noBukti: t.noBukti, jenis: t.jenis, tanggal: t.tanggalISO, nominal: this.fmtRibuan(t.nominal), kategori: t.kategori, uraian: t.uraian };
@@ -4404,7 +4411,7 @@
             return {
               nama: 'Riwayat Transaksi LPM Tode Kisar',
               head: ['No. Bukti', 'Tanggal', 'Jenis', 'Kategori', 'Penerima', 'Uraian', 'Masuk', 'Keluar', 'Non Kas', 'Status', 'Nomor Surat', 'Link PDF', 'Dicatat Oleh'],
-              rows: this.trxRows.map(t => [t.noBukti, t.tanggal, t.jenisLabel, t.kategoriLabel, t.namaPenerima, t.uraian, t.arus === 'MASUK' ? t.nominal : '', t.arus === 'KELUAR' ? t.nominal : '', t.arus === 'NON_KAS' ? t.nominal : '', t.status, t.nomorSurat, t.linkPdf, t.dicatatOleh]),
+              rows: this.trxSorted().map(t => [t.noBukti, t.tanggal, t.jenisLabel, t.kategoriLabel, t.namaPenerima, t.uraian, t.arus === 'MASUK' ? t.nominal : '', t.arus === 'KELUAR' ? t.nominal : '', t.arus === 'NON_KAS' ? t.nominal : '', t.status, t.nomorSurat, t.linkPdf, t.dicatatOleh]),
               total: ['TOTAL', '', '', '', '', '', this.trxTotal.masuk, this.trxTotal.keluar, '', '', '', '', '']
             };
           }
@@ -4443,7 +4450,7 @@
             };
           }
           if (jenis === 'ku') {
-            const rows = this.lampiranList.map(l => [l.no, l.nama, l.kode, l.tanggal, l.status, l.penerima, l.modal, l.cicilanTotal, l.sisa, l.pemutihan]);
+            const rows = this.kuLamp().map(l => [l.no, l.nama, l.kode, l.tanggal, l.status, l.penerima, l.modal, l.cicilanTotal, l.sisa, l.pemutihan]);
             rows.push(['', 'TOTAL', '', '', '', this.sumBy(this.lampiranList, 'penerima'), this.sumBy(this.lampiranList, 'modal'), this.sumBy(this.lampiranList, 'cicilanTotal'), this.sumBy(this.lampiranList, 'sisa'), this.sumBy(this.lampiranList, 'pemutihan')]);
             rows.push([]); rows.push(['REKAP PER JENIS USAHA']); rows.push(['No', 'Jenis Usaha', 'Penerima', 'Lunas', 'Belum', 'Pemutihan (org)', 'Modal', 'Total Cicilan', 'Sisa', 'Pemutihan']);
             this.rekapUsaha().forEach((u, i) => rows.push([i + 1, u.usaha, u.n, u.lunas, u.belum, u.pemOrg, u.modal, u.cic, u.sisa, u.pem]));
@@ -4453,7 +4460,7 @@
             return {
               nama: 'Arsip Surat LPM Tode Kisar',
               head: ['Tanggal', 'Nomor', 'Jenis', 'Perihal', 'Tujuan/Penerima', 'Nominal', 'Link PDF', 'Dibuat Oleh', 'Dibuat Pada'],
-              rows: this.suratRows.map(s => [s.tanggal, s.nomor, s.jenis, s.perihal, s.tujuan, s.nominal || '', s.link, s.oleh, s.pada]),
+              rows: this.suratView().map(s => [s.tanggal, s.nomor, s.jenis, s.perihal, s.tujuan, s.nominal || '', s.link, s.oleh, s.pada]),
               total: null
             };
           }
@@ -4506,6 +4513,53 @@
           }
           XLSX.writeFile(wb, x.nama + ' ' + this.stamp() + '.xlsx');
         },
+        /* ------------------------------------------------ sortir tabel (klik judul kolom: naik -> turun -> asal) */
+        srt: {},
+        setSort(t, k) {
+          const c = this.srt[t];
+          if (!c || c.k !== k) this.srt = { ...this.srt, [t]: { k, d: 1 } };
+          else if (c.d === 1) this.srt = { ...this.srt, [t]: { k, d: -1 } };
+          else { const n = { ...this.srt }; delete n[t]; this.srt = n; }
+          if (t === 'trx') this.trxPageNo = 1;
+        },
+        sortIcon(t, k) { const c = this.srt[t]; return c && c.k === k ? (c.d === 1 ? '▲' : '▼') : '↕'; },
+        ariaSort(t, k) { const c = this.srt[t]; return c && c.k === k ? (c.d === 1 ? 'ascending' : 'descending') : 'none'; },
+        nilaiSortir(t, k, r) {
+          if (t === 'trx' && k === 'masuk') return r.arus === 'MASUK' ? r.nominal : 0;
+          if (t === 'trx' && k === 'keluar') return r.arus === 'KELUAR' ? r.nominal : 0;
+          if (t === 'trx' && k === 'tanggal') return r.tanggalISO || r.tanggal;
+          if (t === 'ku' && k === 'kembali') return r.modal ? (r.cicilanTotal + r.pemutihan) / r.modal : 0;
+          if (t === 'agr' && k === 'lunasBln') { const m = String(r.lunasText).match(/^(\d+) bln/); return m ? Number(m[1]) : (r.sisa > 0.5 ? 1e9 : -1); }
+          if (t === 'rs' && /^m\d+$/.test(k)) { const v = r.sel[Number(k.slice(1))]; return v === null ? -1 : v; }
+          return r[k];
+        },
+        sortir(t, rows) {
+          const c = this.srt[t];
+          if (!c || !Array.isArray(rows)) return rows;
+          const kunci = v => {
+            if (v === null || v === undefined || v === '') return { n: null, s: '' };
+            if (typeof v === 'number') return { n: v, s: '' };
+            const str = String(v).trim();
+            let m = str.match(/^(\d{2})\/(\d{2})\/(\d{4})/);
+            if (m) return { n: Number(m[3] + m[2] + m[1]), s: '' };
+            m = str.match(/^(\d{4})-(\d{2})-(\d{2})/);
+            if (m) return { n: Number(m[1] + m[2] + m[3]), s: '' };
+            if (/^-?\d+(\.\d+)?$/.test(str)) return { n: Number(str), s: '' };
+            return { n: null, s: str };
+          };
+          return rows.map((r, i) => ({ r, i, v: kunci(this.nilaiSortir(t, c.k, r)) })).sort((a, b) => {
+            const x = a.v, y = b.v;
+            const kosongX = x.n === null && x.s === '', kosongY = y.n === null && y.s === '';
+            if (kosongX !== kosongY) return kosongX ? 1 : -1; // kosong selalu di bawah
+            let h = 0;
+            if (x.n !== null && y.n !== null) h = x.n - y.n;
+            else if (x.n !== null) h = -1; else if (y.n !== null) h = 1;
+            else h = x.s.localeCompare(y.s, 'id', { numeric: true, sensitivity: 'base' });
+            return h * c.d || a.i - b.i;
+          }).map(o => o.r);
+        },
+        kuLamp() { return this.sortir('ku', this.lampiranList); },
+        suratView() { return this.sortir('surat', this.suratRows); },
         /* ------------------------------------------------ riwayat setoran (matriks per bulan) */
         async loadRiwayatSetoran() {
           const r = await this.api('riwayatSetoran', { tahun: this.rsTahun || '' });
@@ -4520,12 +4574,12 @@
         rsFilterAktif() { return !!(this.rsF.q || this.rsF.lampiran || this.rsF.hanya); },
         rsRows() {
           const f = this.rsF, q = String(f.q || '').trim().toLowerCase();
-          return (this.rs?.penerima || []).filter(p => {
+          return this.sortir('rs', (this.rs?.penerima || []).filter(p => {
             if (f.hanya && !(p.total > 0)) return false;
             if (f.lampiran && String(p.lampiranNo) !== f.lampiran) return false;
             if (q && !(p.nama + ' rt ' + p.rt + ' ' + p.rt + ' ' + p.lampiran + ' ' + p.kode).toLowerCase().includes(q)) return false;
             return true;
-          });
+          }));
         },
         rsTotalBulan() {
           if (!this.rs) return [];
@@ -4585,7 +4639,7 @@
           return k;
         },
         anMacet() {
-          return this.anRows().filter(p => p.status === 'BELUM LUNAS' && !(p.cicilanIni > 0.5)).sort((a, b) => b.sisaBersih - a.sisaBersih);
+          return this.sortir('macet', this.anRows().filter(p => p.status === 'BELUM LUNAS' && !(p.cicilanIni > 0.5)).sort((a, b) => b.sisaBersih - a.sisaBersih));
         },
         anTambahBulan(n) {
           const [y, m] = String(this.an?.periode || '').split('-').map(Number);
@@ -4615,7 +4669,7 @@
         anAgregasiF() {
           const q = String(this.anCari || '').trim().toLowerCase();
           const rows = this.anAgregasi();
-          return q ? rows.filter(a => (a.nama + ' rt ' + a.rt + ' rw ' + a.rw + ' ' + a.status).toLowerCase().includes(q)) : rows;
+          return this.sortir('agr', q ? rows.filter(a => (a.nama + ' rt ' + a.rt + ' rw ' + a.rw + ' ' + a.status).toLowerCase().includes(q)) : rows);
         },
         simDaftarPenerima() {
           const l = (this.an?.lampiran || []).find(x => x.id === this.sim.lampiran);
