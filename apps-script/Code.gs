@@ -48,7 +48,7 @@ const CONFIG = {
   TZ: 'Asia/Makassar'            // WITA (Kupang)
 };
 
-const APP_VERSION = '1.3.1';
+const APP_VERSION = '1.4.0';
 
 /* Nama tab Google Sheets */
 const SH = {
@@ -2501,7 +2501,8 @@ function apiDashboardV4_(data) {
 function apiAset_() {
   return {
     logo: typeof ASET_LOGO_PNG !== 'undefined' ? ASET_LOGO_PNG : '',
-    cover: typeof ASET_COVER_JPG !== 'undefined' ? ASET_COVER_JPG : ''
+    cover: typeof ASET_COVER_JPG !== 'undefined' ? ASET_COVER_JPG : '',
+    pemkot: typeof ASET_PEMKOT_JPG !== 'undefined' ? ASET_PEMKOT_JPG : ''
   };
 }
 
