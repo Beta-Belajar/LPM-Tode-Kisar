@@ -48,7 +48,7 @@ const CONFIG = {
   TZ: 'Asia/Makassar'            // WITA (Kupang)
 };
 
-const APP_VERSION = '1.4.0';
+const APP_VERSION = '1.5.0';
 
 /* Nama tab Google Sheets */
 const SH = {
@@ -221,6 +221,7 @@ function handle_(action, data, token) {
       case 'dashboardV4': return ok_(apiDashboardV4_(data));
       case 'aset': return ok_(apiAset_());
       case 'statusImpor': return ok_(apiStatusImpor_());
+      case 'riwayatSetoran': return ok_(apiRiwayatSetoran_(data));
       case 'dataLaporanLengkap': return apiSiapkanLaporanLengkap_(sess, data, true); // hanya baca (unduh PDF tanpa arsip)
 
       case 'simpanDana': return apiSimpanDana_(sess, data);
@@ -2378,6 +2379,86 @@ function perStr_(v) {
   const s = str_(v);
   const m = s.match(/^(\d{4})-(\d{1,2})/);
   return m ? m[1] + '-' + ('0' + m[2]).slice(-2) : s;
+}
+
+/* ------------------------- riwayat setoran (matriks penerima x bulan) ------------------------- */
+
+/**
+ * Meniru menu "Riwayat Setoran" aplikasi offline: setoran (cicilan bulan ini) tiap penerima
+ * untuk 12 bulan dalam satu tahun. Bulan sebelum migrasi diambil dari data impor Excel,
+ * bulan sejak migrasi dari transaksi ANGSURAN di aplikasi (ditambah data impor bila ada).
+ * Sel null  = laporan bulan itu belum ada / penerima belum terdaftar ("—").
+ * Sel 0     = terdaftar tetapi belum menyetor.
+ */
+function apiRiwayatSetoran_(d) {
+  d = d || {};
+  const model = loadModel_();
+  const migPer = model.migrasi ? periodeOf_(model.migrasi) : '';
+  const kini = periodeOf_(new Date());
+  const riwayat = bacaRiwayat_(model);
+  const perImpor = {};
+  const tahunSet = {};
+  riwayat.forEach(function (x) { const per = perStr_(x.Periode); if (/^\d{4}-\d{2}$/.test(per)) { perImpor[per] = true; tahunSet[per.substring(0, 4)] = true; } });
+  if (migPer) for (let y = +migPer.substring(0, 4); y <= +kini.substring(0, 4); y++) tahunSet[String(y)] = true;
+  const tahunTersedia = Object.keys(tahunSet).map(Number).sort(function (a, b) { return b - a; });
+  let tahun = parseInt(d.tahun, 10);
+  if (!tahun || tahunTersedia.indexOf(tahun) < 0) tahun = tahunTersedia.length ? (tahunTersedia.indexOf(+kini.substring(0, 4)) >= 0 ? +kini.substring(0, 4) : tahunTersedia[0]) : +kini.substring(0, 4);
+
+  const bulan = [];
+  for (let m = 1; m <= 12; m++) {
+    const per = tahun + '-' + ('0' + m).slice(-2);
+    const app = !!(migPer && per >= migPer && per <= kini);
+    bulan.push({ periode: per, label: BULAN_ID[m - 1], singkat: BULAN_SINGKAT[m - 1], impor: !!perImpor[per], app: app, ada: !!perImpor[per] || app, end: periodeRange_(per).end });
+  }
+  const idxPer = {}; bulan.forEach(function (b, i) { idxPer[b.periode] = i; });
+
+  const lmap = {}; model.lampiran.forEach(function (l) { lmap[l.ID_Lampiran] = l; });
+  const rows = {}; const urut = [];
+  model.penerima.forEach(function (p) {
+    const l = lmap[p.ID_Lampiran];
+    const o = { id: p.ID_Penerima, nama: str_(p.Nama_Penerima), rt: str_(p.RT), rw: str_(p.RW), usaha: str_(p.Jenis_Usaha),
+      lampiranNo: l ? num_(l.No) : 0, lampiran: l ? str_(l.Nama_Tahap) : '', kode: l ? str_(l.Kode) : '', no: num_(p.No_Urut),
+      nonaktif: str_(p.Status_Data) === 'NONAKTIF', sel: bulan.map(function () { return null; }) };
+    // bulan aplikasi: terdaftar bila pengguliran sudah disalurkan sebelum akhir bulan itu
+    bulan.forEach(function (b, i) {
+      if (!b.app || o.nonaktif) return;
+      if (l && l.Tanggal_Salur instanceof Date && l.Tanggal_Salur >= b.end) return;
+      o.sel[i] = 0;
+    });
+    rows[o.id] = o; urut.push(o);
+  });
+  riwayat.forEach(function (x) {
+    const i = idxPer[perStr_(x.Periode)];
+    if (i === undefined) return;
+    const o = rows[x.ID_Penerima];
+    if (!o) return; // baris impor yang namanya tidak cocok dengan data penerima
+    o.sel[i] = (o.sel[i] || 0) + num_(x.Cicilan_Bulan_Ini);
+  });
+  model.trx.forEach(function (t) {
+    if (t.Jenis !== 'ANGSURAN' || !(t.Tanggal instanceof Date)) return;
+    const i = idxPer[periodeOf_(t.Tanggal)];
+    if (i === undefined) return;
+    const o = rows[t.ID_Penerima];
+    if (!o) return;
+    o.sel[i] = (o.sel[i] || 0) + num_(t.Nominal);
+  });
+
+  const totalBulan = bulan.map(function () { return 0; });
+  let totalTahun = 0, penyetor = 0;
+  const out = urut.filter(function (o) { return o.sel.some(function (v) { return v !== null; }); }).map(function (o) {
+    let total = 0, terakhir = 0;
+    o.sel.forEach(function (v, i) { if (v) { total += v; totalBulan[i] += v; terakhir = i + 1; } });
+    o.total = total; o.terakhir = terakhir; totalTahun += total; if (total > 0) penyetor++;
+    delete o.nonaktif;
+    return o;
+  }).sort(function (a, b) { return a.lampiranNo - b.lampiranNo || a.no - b.no; });
+
+  return {
+    tahun: tahun, tahunTersedia: tahunTersedia, bulanKini: kini.substring(0, 4) === String(tahun) ? +kini.substring(5) : 0,
+    bulan: bulan.map(function (b) { return { periode: b.periode, label: b.label, singkat: b.singkat, ada: b.ada, sumber: b.impor && b.app ? 'Excel + Aplikasi' : (b.impor ? 'Excel' : (b.app ? 'Aplikasi' : '')) }; }),
+    penerima: out, totalBulan: totalBulan.map(function (v, i) { return bulan[i].ada ? v : null; }), totalTahun: totalTahun,
+    jumlahPenerima: out.length, jumlahPenyetor: penyetor, tanggalMigrasi: model.migrasi ? fmtTgl_(model.migrasi) : ''
+  };
 }
 
 /** Riwayat setoran hasil impor Excel (dibaca sekali per permintaan). */
