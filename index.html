@@ -647,6 +647,14 @@
 @media (min-width: 901px) {
   .v4dash .lists-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
 }
+/* HP: kartu daftar tidak boleh melebar melewati layar (membuat halaman bisa digeser ke samping) */
+@media (max-width: 900px) {
+  .v4dash .lists-grid { grid-template-columns: minmax(0, 1fr); }
+}
+.v4dash .lists-grid > *, .v4dash .list-card { min-width: 0; }
+.v4dash .list-item .list-text { min-width: 0; flex: 1 1 auto; }
+.v4dash .list-item .list-title { overflow-wrap: anywhere; }
+.v4dash .list-item .list-amount { flex: 0 0 auto; }
   </style>
   <!-- ==== Tema v2 "Premium Blue & White" (palet resmi) + animasi masuk ==== -->
   <style>
@@ -799,6 +807,17 @@
     .rs-tbl .rs-zero { color: #F59E0B; }
     .rs-tbl .rs-pay { color: #1D4ED8; font-weight: 600; }
     .rs-tbl .rs-cur { background: rgba(219, 234, 254, .55); }
+    .btn-pemutihan { background: linear-gradient(150deg, #7C6BE0 0%, #6D5BD0 55%, #5B47C2 100%); color: #fff; box-shadow: 0 8px 20px -8px rgba(109, 91, 208, .65); display: inline-flex; align-items: center; gap: .45rem; }
+    .btn-pemutihan:hover:not(:disabled) { transform: translateY(-1px); box-shadow: 0 12px 26px -10px rgba(109, 91, 208, .8); }
+    .btn-pemutihan:disabled { opacity: .5; box-shadow: none; }
+    .pem-head { background: radial-gradient(120% 140% at 100% 0%, #8B7CF0 0%, #6D5BD0 45%, #3F2F9E 100%); }
+    .pem-ikon { width: 44px; height: 44px; border-radius: 14px; display: grid; place-items: center; background: rgba(255,255,255,.18); border: 1px solid rgba(255,255,255,.3); }
+    .pem-stat { background: rgba(255,255,255,.14); border: 1px solid rgba(255,255,255,.22); border-radius: 14px; padding: .5rem .4rem; min-width: 0; }
+    .pem-stat > div:last-child { overflow-wrap: anywhere; }
+    @media (max-width: 480px) { .pem-stat .font-bold { font-size: 12.5px; } .pem-stat .text-lg { font-size: 14px; } }
+    .pem-stat-hi { background: rgba(255,255,255,.95); color: #4C3FA8; }
+    .pem-chip { font-size: 12px; padding: .3rem .75rem; border-radius: 999px; border: 1px solid #DDD6FE; color: #5B47C2; background: #fff; }
+    .pem-chip:hover { background: #F5F3FF; } .pem-chip.aktif { background: #6D5BD0; color: #fff; border-color: #6D5BD0; }
   </style>
 </head>
 <body class="app-body text-slate-800 antialiased" x-data="lpmApp()" x-init="init()">
@@ -1864,7 +1883,7 @@
 
   <!-- ===================================================== MODAL ===== -->
   <div x-show="modal" x-cloak class="modal-wrap fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/50 p-0 sm:p-4" @keydown.escape.window="modal = null" @click.self="modal = null">
-    <div class="modal-panel bg-white w-full rounded-t-3xl sm:rounded-3xl shadow-2xl max-h-[92vh] overflow-y-auto" :class="modal === 'detail' ? 'sm:max-w-5xl' : 'sm:max-w-2xl'">
+    <div class="modal-panel bg-white w-full rounded-t-3xl sm:rounded-3xl shadow-2xl max-h-[92vh] overflow-y-auto" :class="modal === 'detail' ? 'sm:max-w-5xl' : (modal === 'pemutihan' ? 'sm:max-w-xl' : 'sm:max-w-2xl')">
 
       <!-- Detail penerima -->
       <div x-show="modal === 'detail'" class="p-5">
@@ -1882,6 +1901,8 @@
               <div class="flex flex-wrap items-center gap-2">
                 <span class="badge" :class="statusClass(detail.statusData === 'NONAKTIF' ? 'NONAKTIF' : detail.status)" x-text="detail.statusData === 'NONAKTIF' ? 'NONAKTIF' : detail.status"></span>
                 <button class="btn btn-primary btn-sm" @click="pdfPenerima()" :disabled="!!busy.pdfDetail"><span x-show="busy.pdfDetail" class="spinner"></span>Export PDF</button>
+                <button x-show="user?.role === 'ADMIN' && detail.sisa > 0 && detail.statusData !== 'NONAKTIF'" class="btn btn-pemutihan btn-sm" data-pem="atas" @click="bukaPemutihan(detail)">
+                  <svg viewBox="0 0 24 24" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 8.3-7 10-4-1.7-7-5.5-7-10V6l7-3z"/><path d="M9 12l2 2 4-4"/></svg>Pemutihan</button>
                 <button x-show="user?.bisaTulis" class="btn btn-ghost btn-sm" @click="openPenerimaModal(detail)">Ubah data</button>
                 <button class="btn btn-ghost btn-sm" @click="modal = null" aria-label="Tutup">&times;</button>
               </div>
@@ -1986,7 +2007,11 @@
               </ul>
             </div>
 
-            <div class="flex justify-end gap-2 mt-5 pt-3 border-t border-slate-100">
+            <div class="flex flex-wrap justify-end gap-2 mt-5 pt-3 border-t border-slate-100">
+              <button x-show="user?.role === 'ADMIN' && detail.sisa > 0 && detail.statusData !== 'NONAKTIF'" class="btn btn-pemutihan sm:mr-auto" @click="bukaPemutihan(detail)">
+                <svg viewBox="0 0 24 24" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 8.3-7 10-4-1.7-7-5.5-7-10V6l7-3z"/><path d="M9 12l2 2 4-4"/></svg>
+                Pemutihan
+              </button>
               <button x-show="detail.sisa > 0 && detail.statusData !== 'NONAKTIF'" class="btn btn-light" @click="modal = null; sim = { lampiran: detail.idLampiran, penerima: detail.id, cicilan: '', hasil: null }; go('analisa')">Simulasi Cicilan</button>
               <button x-show="user?.bisaTulis && detail.sisa > 0 && detail.statusData !== 'NONAKTIF'" class="btn btn-primary" @click="mulaiAngsuran(detail)">Catat Angsuran</button>
               <button class="btn btn-ghost" @click="modal = null">Tutup</button>
@@ -2065,6 +2090,47 @@
       </form>
 
       <!-- Batal transaksi -->
+      <form x-show="modal === 'pemutihan'" class="p-0 overflow-x-hidden" @submit.prevent="simpanPemutihanDetail()">
+        <div class="pem-head rounded-t-3xl px-5 pt-5 pb-4 text-white">
+          <div class="flex items-start gap-3">
+            <div class="pem-ikon shrink-0"><svg viewBox="0 0 24 24" class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 8.3-7 10-4-1.7-7-5.5-7-10V6l7-3z"/><path d="M9 12l2 2 4-4"/></svg></div>
+            <div class="min-w-0">
+              <div class="text-[11px] uppercase tracking-[.14em] opacity-80">Penetapan Pemutihan</div>
+              <h3 class="text-xl font-extrabold leading-tight truncate" x-text="fPemD.nama"></h3>
+              <p class="text-sm opacity-85" x-text="fPemD.lampiran + ' · RT ' + (fPemD.rt || '-') + ' / RW ' + (fPemD.rw || '-')"></p>
+            </div>
+          </div>
+          <div class="grid grid-cols-3 gap-2 mt-4 text-center">
+            <div class="pem-stat"><div class="text-[11px] opacity-80">Modal</div><div class="font-bold" x-text="rp(fPemD.modal)"></div></div>
+            <div class="pem-stat"><div class="text-[11px] opacity-80">Sudah dicicil</div><div class="font-bold" x-text="rp(fPemD.cicilan)"></div></div>
+            <div class="pem-stat pem-stat-hi"><div class="text-[11px] opacity-90">Sisa diputihkan</div><div class="font-extrabold text-lg" x-text="rp(fPemD.sisa)"></div></div>
+          </div>
+        </div>
+        <div class="p-5 space-y-4">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div><label class="lbl">Tanggal penetapan</label><input type="date" class="inp" x-model="fPemD.tanggal" required>
+              <p x-show="isFuture(fPemD.tanggal)" class="text-xs text-amber-700 bg-amber-50 border border-amber-200 rounded-md px-2 py-1 mt-1">&#9888; Tanggal ini setelah hari ini. Pastikan bulan dan tahun sudah benar.</p></div>
+            <div><label class="lbl">Alasan / KET</label><input class="inp" x-model.trim="fPemD.ket" required maxlength="60" placeholder="mis. RIP"></div>
+          </div>
+          <div class="flex flex-wrap gap-2 -mt-1">
+            <template x-for="a in ['RIP', 'Pindah domisili', 'Tidak mampu bayar', 'Usaha bangkrut', 'Keputusan rapat LPM']" :key="a">
+              <button type="button" class="pem-chip" :class="fPemD.ket === a && 'aktif'" @click="fPemD.ket = a" x-text="a"></button>
+            </template>
+          </div>
+          <div><label class="lbl">Uraian (opsional)</label><input class="inp" x-model="fPemD.uraian" :placeholder="'Pemutihan sisa cicilan (' + (fPemD.ket || 'RIP') + ')'"></div>
+          <div class="rounded-2xl border border-[#DDD6FE] bg-[#F5F3FF] p-3 text-sm text-[#4C3FA8] space-y-1">
+            <div>&bull; Sisa cicilan <b x-text="rp(fPemD.sisa)"></b> dihapus dan dicatat di kolom <b>Pemutihan (J)</b>. Sisa penerima menjadi Rp 0.</div>
+            <div>&bull; Tidak mengurangi kas/saldo bank (transaksi non-kas).</div>
+            <div>&bull; Bila keliru, Admin dapat membatalkannya dari menu Riwayat Transaksi.</div>
+          </div>
+          <label class="flex items-center gap-2 text-sm"><input type="checkbox" x-model="fPemD.generatePdf" class="h-4 w-4"> Buat Berita Acara Pemutihan (PDF)</label>
+          <label class="flex items-start gap-2 text-sm font-semibold text-slate-700"><input type="checkbox" x-model="fPemD.setuju" class="h-4 w-4 mt-0.5"> <span>Saya sudah memeriksa data dan menetapkan pemutihan untuk penerima ini.</span></label>
+          <div class="flex flex-wrap justify-end gap-2 pt-3 border-t border-slate-100">
+            <button type="button" class="btn btn-ghost" @click="kembaliKeDetail()">Kembali</button>
+            <button class="btn btn-pemutihan" :disabled="!fPemD.setuju || !fPemD.ket || !!busy.pemD"><span x-show="busy.pemD" class="spinner"></span>Tetapkan Pemutihan</button>
+          </div>
+        </div>
+      </form>
       <form x-show="modal === 'batal'" class="p-5 space-y-3" @submit.prevent="batalTrx()">
         <h3 class="text-lg font-extrabold text-red-700">Batalkan Transaksi?</h3>
         <p class="text-sm text-slate-600"><b x-text="fBatal.noBukti"></b> &middot; <span x-text="fBatal.label"></span> &middot; <b x-text="rp(fBatal.nominal)"></b></p>
@@ -3634,7 +3700,7 @@
         fAng: { tanggal: todayISO(), uraian: '', generatePdf: true, items: [] },
         fCair: {},
         fDana: {},
-        fPem: {},
+        fPem: {}, fPemD: {},
         fPen: {},
         fLamp: {},
         fTrx: {},
@@ -4121,6 +4187,30 @@
           const r = await this.api('simpanDana', { ...this.fDana, jenis: this.inputTab === 'masuk' ? 'DANA_MASUK' : 'DANA_KELUAR', nominal: this.toNum(this.fDana.nominal) });
           this.busy.simpan = false;
           if (r) { this.toast(this.lastMessage); await this.afterSimpan(r); this.fDana = { ...this.fDana, nominal: '', uraian: '' }; }
+        },
+        bukaPemutihan(p) {
+          this.fPemD = {
+            id: p.id, nama: p.nama, lampiran: p.lampiran || '', rt: p.rt, rw: p.rw, modal: p.modal, cicilan: p.totalCicilan, sisa: p.sisa,
+            tanggal: todayISO(), ket: p.ket && p.ket !== '-' && !/lunas/i.test(p.ket) ? p.ket : 'RIP', uraian: '', generatePdf: true, setuju: false
+          };
+          this.modal = 'pemutihan';
+        },
+        kembaliKeDetail() { if (this.detail) this.modal = 'detail'; else this.modal = null; },
+        async simpanPemutihanDetail() {
+          const f = this.fPemD;
+          if (!f.setuju) return;
+          if (!this.konfirmasiMasaDepan(f.tanggal)) return;
+          this.busy.pemD = true; this.lastMessage = '';
+          const r = await this.api('pemutihan', { idPenerima: f.id, tanggal: f.tanggal, ket: f.ket, uraian: f.uraian, generatePdf: !!f.generatePdf });
+          this.busy.pemD = false;
+          if (!r) return;
+          this.toast(this.lastMessage || 'Pemutihan ditetapkan.');
+          const pdf = r.pdf;
+          if (pdf && pdf.url) window.open(pdf.url, '_blank', 'noopener');
+          else if (pdf && pdf.error) this.toast('Pemutihan tersimpan, tetapi PDF gagal dibuat: ' + pdf.error, 'warn');
+          this.loadPenAll();
+          this.api('listLampiran', {}, true).then(l => { if (l) this.lampiranList = l; });
+          await this.openDetail(f.id);
         },
         async simpanPemutihan() {
           if (!this.konfirmasiMasaDepan(this.fPem.tanggal)) return;
