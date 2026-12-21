@@ -48,7 +48,7 @@ const CONFIG = {
   TZ: 'Asia/Makassar'            // WITA (Kupang)
 };
 
-const APP_VERSION = '1.6.0';
+const APP_VERSION = '1.6.1';
 
 /* Nama tab Google Sheets */
 const SH = {
@@ -140,7 +140,8 @@ const AKSI_TULIS = {
   simpanDana: true, pencairanModal: true, simpanAngsuran: true, pemutihan: true, ubahTransaksi: true, batalTransaksi: true,
   simpanPenerima: true, hapusPenerima: true, simpanLampiran: true, generatePdf: true, simpanSaldoBuku: true,
   generateSuratPengantar: true, generateLaporanBulanan: true,
-  simpanCatatan: true, hapusCatatan: true, imporRiwayat: true, siapkanLaporanLengkap: true, simpanLaporanLengkap: true
+  simpanCatatan: true, hapusCatatan: true, imporRiwayat: true, siapkanLaporanLengkap: true, simpanLaporanLengkap: true,
+  batalPemutihan: true, aktifkanPenerima: true
 };
 
 /* =============================================================================
@@ -232,6 +233,8 @@ function handle_(action, data, token) {
       case 'batalTransaksi': return apiBatalTransaksi_(sess, data);
       case 'simpanPenerima': return apiSimpanPenerima_(sess, data);
       case 'hapusPenerima': return apiHapusPenerima_(sess, data);
+      case 'batalPemutihan': return apiBatalPemutihan_(sess, data);
+      case 'aktifkanPenerima': return apiAktifkanPenerima_(sess, data);
       case 'simpanLampiran': return apiSimpanLampiran_(sess, data);
       case 'generatePdf': return apiGeneratePdf_(sess, data);
       case 'simpanSaldoBuku': return apiSimpanSaldoBuku_(sess, data);
@@ -1424,6 +1427,57 @@ function apiHapusPenerima_(sess, d) {
   updateObj_(SH.PENERIMA, p._row, { Status_Data: 'NONAKTIF', Diubah_Pada: new Date() });
   selesaiTulis_(sess, 'NONAKTIF_PENERIMA', p.ID_Penerima + ' ' + p.Nama_Penerima, null, null);
   return ok_(null, p.Nama_Penerima + ' dinonaktifkan (data tetap tersimpan di sheet).');
+}
+
+/**
+ * Batalkan pemutihan satu penerima (salah tekan / keliru).
+ * - Pemutihan yang dicatat di aplikasi: transaksi PEMUTIHAN ditandai BATAL (tidak dihapus).
+ * - Pemutihan dari data awal/migrasi (Pemutihan_Awal) hanya dikosongkan bila d.termasukAwal = true;
+ *   nilai lama dicatat di log & keterangan agar bisa ditelusuri.
+ */
+function apiBatalPemutihan_(sess, d) {
+  if (sess.role !== 'ADMIN') return err_('Pembatalan pemutihan hanya oleh Admin.', 'FORBIDDEN');
+  const alasan = str_(d.alasan);
+  if (!alasan) return err_('Isi alasan pembatalan pemutihan.');
+  const p = readTable_(SH.PENERIMA).filter(function (x) { return x.ID_Penerima === d.idPenerima; })[0];
+  if (!p) return err_('Penerima tidak ditemukan.');
+  const trx = readTable_(SH.TRANSAKSI).filter(function (t) { return t.ID_Penerima === p.ID_Penerima && t.Jenis === 'PEMUTIHAN' && str_(t.Status) !== 'BATAL'; });
+  const awal = num_(p.Pemutihan_Awal);
+  if (!trx.length && !(awal > 0)) return err_(p.Nama_Penerima + ' tidak memiliki pemutihan yang bisa dibatalkan.');
+  if (!trx.length && awal > 0 && !d.termasukAwal) return err_('Pemutihan penerima ini berasal dari data awal (migrasi Excel). Centang opsi "termasuk pemutihan data awal" untuk membatalkannya.');
+  const now = new Date();
+  let total = 0; const bukti = [];
+  trx.forEach(function (t) {
+    updateObj_(SH.TRANSAKSI, t._row, { Status: 'BATAL', Diubah_Oleh: sess.username, Diubah_Pada: now, Uraian: str_(t.Uraian) + ' [BATAL: ' + alasan + ']' });
+    total += num_(t.Nominal); bukti.push(str_(t.No_Bukti));
+  });
+  const patch = { Keterangan: '', Diubah_Pada: now };
+  if (d.termasukAwal && awal > 0) { patch.Pemutihan_Awal = 0; total += awal; bukti.push('pemutihan awal ' + rupiah_(awal)); patch.Keterangan = 'Pemutihan awal ' + rupiah_(awal) + ' dibatalkan: ' + alasan; }
+  updateObj_(SH.PENERIMA, p._row, patch);
+  selesaiTulis_(sess, 'BATAL_PEMUTIHAN', p.ID_Penerima + ' ' + p.Nama_Penerima + ' ' + rupiah_(total) + ' (' + bukti.join(', ') + ') - ' + alasan, null, null);
+  return ok_({ total: total }, 'Pemutihan ' + rupiah_(total) + ' untuk ' + p.Nama_Penerima + ' dibatalkan. Sisa cicilan kembali tercatat.');
+}
+
+/**
+ * Aktifkan kembali penerima berstatus NONAKTIF. Bila dinonaktifkan karena pembatalan pencairan,
+ * transaksi pencairan terakhirnya ikut diaktifkan lagi agar kas & modal tetap konsisten.
+ */
+function apiAktifkanPenerima_(sess, d) {
+  if (sess.role !== 'ADMIN') return err_('Hanya Admin yang dapat mengaktifkan kembali penerima.', 'FORBIDDEN');
+  const p = readTable_(SH.PENERIMA).filter(function (x) { return x.ID_Penerima === d.id; })[0];
+  if (!p) return err_('Penerima tidak ditemukan.');
+  if (str_(p.Status_Data) !== 'NONAKTIF') return err_(p.Nama_Penerima + ' sudah aktif.');
+  const now = new Date();
+  const cair = readTable_(SH.TRANSAKSI).filter(function (t) { return t.ID_Penerima === p.ID_Penerima && t.Jenis === 'PENCAIRAN_MODAL'; });
+  let info = '';
+  if (cair.length && !cair.some(function (t) { return str_(t.Status) !== 'BATAL'; })) {
+    const t = cair.sort(function (a, b) { return (b.Diubah_Pada || 0) - (a.Diubah_Pada || 0); })[0];
+    updateObj_(SH.TRANSAKSI, t._row, { Status: 'AKTIF', Diubah_Oleh: sess.username, Diubah_Pada: now, Uraian: str_(t.Uraian).replace(/\s*\[BATAL[^\]]*\]\s*$/, '') + ' [DIAKTIFKAN KEMBALI]' });
+    info = ' Transaksi pencairan ' + t.No_Bukti + ' (' + rupiah_(t.Nominal) + ') ikut diaktifkan kembali.';
+  }
+  updateObj_(SH.PENERIMA, p._row, { Status_Data: 'AKTIF', Diubah_Pada: now });
+  selesaiTulis_(sess, 'AKTIFKAN_PENERIMA', p.ID_Penerima + ' ' + p.Nama_Penerima + (d.alasan ? ' - ' + str_(d.alasan) : '') + info, null, null);
+  return ok_(null, p.Nama_Penerima + ' diaktifkan kembali.' + info);
 }
 
 /** Tambah pengguliran/penyaluran baru, atau ubah status/keterangan lampiran. */
