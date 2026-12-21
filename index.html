@@ -818,6 +818,16 @@
     .pem-stat-hi { background: rgba(255,255,255,.95); color: #4C3FA8; }
     .pem-chip { font-size: 12px; padding: .3rem .75rem; border-radius: 999px; border: 1px solid #DDD6FE; color: #5B47C2; background: #fff; }
     .pem-chip:hover { background: #F5F3FF; } .pem-chip.aktif { background: #6D5BD0; color: #fff; border-color: #6D5BD0; }
+    .btn-batal-pem { background: #fff; color: #5B47C2; border: 1.5px solid #C4B5FD; display: inline-flex; align-items: center; gap: .45rem; font-weight: 700; }
+    .btn-batal-pem:hover:not(:disabled) { background: #F5F3FF; border-color: #8B7CF0; }
+    .btn-batal-pem-solid { background: linear-gradient(150deg, #F97316, #EA580C); color: #fff; box-shadow: 0 8px 20px -8px rgba(234, 88, 12, .6); }
+    .btn-batal-pem-solid:disabled { opacity: .5; box-shadow: none; }
+    .btn-aktifkan { background: linear-gradient(150deg, #10B981 0%, #059669 60%, #047857 100%); color: #fff; box-shadow: 0 8px 20px -8px rgba(5, 150, 105, .6); display: inline-flex; align-items: center; gap: .45rem; }
+    .btn-aktifkan:hover:not(:disabled) { transform: translateY(-1px); }
+    .btn-aktifkan:disabled { opacity: .5; }
+    .bp-ikon, .ak-ikon { width: 44px; height: 44px; border-radius: 14px; display: grid; place-items: center; }
+    .bp-ikon { background: #F5F3FF; color: #6D5BD0; border: 1px solid #DDD6FE; }
+    .ak-ikon { background: #ECFDF5; color: #047857; border: 1px solid #A7F3D0; }
   </style>
 </head>
 <body class="app-body text-slate-800 antialiased" x-data="lpmApp()" x-init="init()">
@@ -1883,7 +1893,7 @@
 
   <!-- ===================================================== MODAL ===== -->
   <div x-show="modal" x-cloak class="modal-wrap fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/50 p-0 sm:p-4" @keydown.escape.window="modal = null" @click.self="modal = null">
-    <div class="modal-panel bg-white w-full rounded-t-3xl sm:rounded-3xl shadow-2xl max-h-[92vh] overflow-y-auto" :class="modal === 'detail' ? 'sm:max-w-5xl' : (modal === 'pemutihan' ? 'sm:max-w-xl' : 'sm:max-w-2xl')">
+    <div class="modal-panel bg-white w-full rounded-t-3xl sm:rounded-3xl shadow-2xl max-h-[92vh] overflow-y-auto" :class="modal === 'detail' ? 'sm:max-w-5xl' : (['pemutihan', 'batalPem', 'aktifkan'].includes(modal) ? 'sm:max-w-xl' : 'sm:max-w-2xl')">
 
       <!-- Detail penerima -->
       <div x-show="modal === 'detail'" class="p-5">
@@ -1903,6 +1913,8 @@
                 <button class="btn btn-primary btn-sm" @click="pdfPenerima()" :disabled="!!busy.pdfDetail"><span x-show="busy.pdfDetail" class="spinner"></span>Export PDF</button>
                 <button x-show="user?.role === 'ADMIN' && detail.sisa > 0 && detail.statusData !== 'NONAKTIF'" class="btn btn-pemutihan btn-sm" data-pem="atas" @click="bukaPemutihan(detail)">
                   <svg viewBox="0 0 24 24" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 8.3-7 10-4-1.7-7-5.5-7-10V6l7-3z"/><path d="M9 12l2 2 4-4"/></svg>Pemutihan</button>
+                <button x-show="user?.role === 'ADMIN' && detail.totalPemutihan > 0 && detail.statusData !== 'NONAKTIF'" class="btn btn-batal-pem btn-sm" data-bp="atas" @click="bukaBatalPemutihan(detail)"><svg viewBox="0 0 24 24" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 010 11H11"/></svg>Batal Pemutihan</button>
+                <button x-show="user?.role === 'ADMIN' && detail.statusData === 'NONAKTIF'" class="btn btn-aktifkan btn-sm" data-ak="atas" @click="bukaAktifkan(detail)"><svg viewBox="0 0 24 24" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2v10"/><path d="M18.4 6.6a9 9 0 11-12.8 0"/></svg>Aktifkan Kembali</button>
                 <button x-show="user?.bisaTulis" class="btn btn-ghost btn-sm" @click="openPenerimaModal(detail)">Ubah data</button>
                 <button class="btn btn-ghost btn-sm" @click="modal = null" aria-label="Tutup">&times;</button>
               </div>
@@ -2012,6 +2024,8 @@
                 <svg viewBox="0 0 24 24" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 8.3-7 10-4-1.7-7-5.5-7-10V6l7-3z"/><path d="M9 12l2 2 4-4"/></svg>
                 Pemutihan
               </button>
+              <button x-show="user?.role === 'ADMIN' && detail.totalPemutihan > 0 && detail.statusData !== 'NONAKTIF'" class="btn btn-batal-pem sm:mr-auto" @click="bukaBatalPemutihan(detail)"><svg viewBox="0 0 24 24" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 010 11H11"/></svg>Batal Pemutihan</button>
+              <button x-show="user?.role === 'ADMIN' && detail.statusData === 'NONAKTIF'" class="btn btn-aktifkan sm:mr-auto" @click="bukaAktifkan(detail)"><svg viewBox="0 0 24 24" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2v10"/><path d="M18.4 6.6a9 9 0 11-12.8 0"/></svg>Aktifkan Kembali</button>
               <button x-show="detail.sisa > 0 && detail.statusData !== 'NONAKTIF'" class="btn btn-light" @click="modal = null; sim = { lampiran: detail.idLampiran, penerima: detail.id, cicilan: '', hasil: null }; go('analisa')">Simulasi Cicilan</button>
               <button x-show="user?.bisaTulis && detail.sisa > 0 && detail.statusData !== 'NONAKTIF'" class="btn btn-primary" @click="mulaiAngsuran(detail)">Catat Angsuran</button>
               <button class="btn btn-ghost" @click="modal = null">Tutup</button>
@@ -2131,6 +2145,52 @@
           </div>
         </div>
       </form>
+      <form x-show="modal === 'batalPem'" class="p-5 space-y-4 overflow-x-hidden" @submit.prevent="simpanBatalPemutihan()">
+        <div class="flex items-start gap-3">
+          <div class="bp-ikon shrink-0"><svg viewBox="0 0 24 24" class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 010 11H11"/></svg></div>
+          <div class="min-w-0">
+            <div class="text-[11px] uppercase tracking-[.14em] text-[#6D5BD0] font-bold">Batalkan Pemutihan</div>
+            <h3 class="text-xl font-extrabold text-navy-900 leading-tight" x-text="fBP.nama"></h3>
+            <p class="text-sm text-slate-500" x-text="fBP.lampiran"></p>
+          </div>
+        </div>
+        <div class="rounded-2xl border border-slate-200 divide-y divide-slate-100 text-sm">
+          <template x-for="t in fBP.trx" :key="t.id">
+            <div class="flex justify-between gap-3 px-3 py-2"><span><b x-text="t.noBukti"></b> &middot; <span x-text="t.tanggal"></span><span class="block text-xs text-slate-500" x-text="t.uraian"></span></span><b class="text-[#6D5BD0] whitespace-nowrap" x-text="rp(t.nominal)"></b></div>
+          </template>
+          <div x-show="fBP.awal > 0" class="flex justify-between gap-3 px-3 py-2"><span>Pemutihan data awal (migrasi Excel)<span class="block text-xs text-slate-500">Hanya dibatalkan bila dicentang di bawah</span></span><b class="text-[#6D5BD0] whitespace-nowrap" x-text="rp(fBP.awal)"></b></div>
+        </div>
+        <label x-show="fBP.awal > 0" class="flex items-start gap-2 text-sm"><input type="checkbox" x-model="fBP.termasukAwal" class="h-4 w-4 mt-0.5"> <span>Termasuk pemutihan data awal <b x-text="rp(fBP.awal)"></b> (mengubah sisa cicilan sejak bulan migrasi)</span></label>
+        <div><label class="lbl">Alasan pembatalan</label><input class="inp" x-model.trim="fBP.alasan" required placeholder="mis. salah pilih penerima / salah tekan"></div>
+        <div class="rounded-2xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">
+          Sisa cicilan <b x-text="rp(fBP.trx.reduce((a, t) => a + t.nominal, 0) + (fBP.termasukAwal ? fBP.awal : 0))"></b> akan kembali tercatat dan status penerima kembali dihitung (Belum Lunas / Lunas). Transaksi tidak dihapus, hanya ditandai BATAL.
+        </div>
+        <div class="flex flex-wrap justify-end gap-2 pt-3 border-t border-slate-100">
+          <button type="button" class="btn btn-ghost" @click="kembaliKeDetail()">Kembali</button>
+          <button class="btn btn-batal-pem-solid" :disabled="!fBP.alasan || (!fBP.trx.length && !fBP.termasukAwal) || !!busy.bp"><span x-show="busy.bp" class="spinner"></span>Ya, Batalkan Pemutihan</button>
+        </div>
+      </form>
+
+      <form x-show="modal === 'aktifkan'" class="p-5 space-y-4 overflow-x-hidden" @submit.prevent="simpanAktifkan()">
+        <div class="flex items-start gap-3">
+          <div class="ak-ikon shrink-0"><svg viewBox="0 0 24 24" class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2v10"/><path d="M18.4 6.6a9 9 0 11-12.8 0"/></svg></div>
+          <div class="min-w-0">
+            <div class="text-[11px] uppercase tracking-[.14em] text-[#047857] font-bold">Aktifkan Kembali Penerima</div>
+            <h3 class="text-xl font-extrabold text-navy-900 leading-tight" x-text="fAk.nama"></h3>
+            <p class="text-sm text-slate-500" x-text="fAk.lampiran + ' · modal ' + rp(fAk.modal)"></p>
+          </div>
+        </div>
+        <div class="rounded-2xl border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800 space-y-1">
+          <div>&bull; Penerima kembali dihitung di laporan, kelompok usaha, dan dashboard.</div>
+          <div x-show="fAk.cairBatal">&bull; Transaksi pencairan <b x-text="fAk.cairBatal"></b> yang dibatalkan ikut diaktifkan lagi (modal kembali tercatat keluar dari kas).</div>
+        </div>
+        <div><label class="lbl">Alasan (opsional)</label><input class="inp" x-model.trim="fAk.alasan" placeholder="mis. salah nonaktifkan"></div>
+        <div class="flex flex-wrap justify-end gap-2 pt-3 border-t border-slate-100">
+          <button type="button" class="btn btn-ghost" @click="kembaliKeDetail()">Kembali</button>
+          <button class="btn btn-aktifkan" :disabled="!!busy.ak"><span x-show="busy.ak" class="spinner"></span>Aktifkan Kembali</button>
+        </div>
+      </form>
+
       <form x-show="modal === 'batal'" class="p-5 space-y-3" @submit.prevent="batalTrx()">
         <h3 class="text-lg font-extrabold text-red-700">Batalkan Transaksi?</h3>
         <p class="text-sm text-slate-600"><b x-text="fBatal.noBukti"></b> &middot; <span x-text="fBatal.label"></span> &middot; <b x-text="rp(fBatal.nominal)"></b></p>
@@ -3700,7 +3760,7 @@
         fAng: { tanggal: todayISO(), uraian: '', generatePdf: true, items: [] },
         fCair: {},
         fDana: {},
-        fPem: {}, fPemD: {},
+        fPem: {}, fPemD: {}, fBP: { trx: [] }, fAk: {},
         fPen: {},
         fLamp: {},
         fTrx: {},
@@ -4194,6 +4254,40 @@
             tanggal: todayISO(), ket: p.ket && p.ket !== '-' && !/lunas/i.test(p.ket) ? p.ket : 'RIP', uraian: '', generatePdf: true, setuju: false
           };
           this.modal = 'pemutihan';
+        },
+        bukaBatalPemutihan(p) {
+          const trx = (p.transaksi || []).filter(t => t.jenis === 'PEMUTIHAN' && t.status !== 'BATAL')
+            .map(t => ({ id: t.id, noBukti: t.noBukti, tanggal: t.tanggal, uraian: t.uraian, nominal: Number(t.nominal) || 0 }));
+          this.fBP = { id: p.id, nama: p.nama, lampiran: p.lampiran || '', trx, awal: Number(p.pemutihanAwal) || 0, termasukAwal: false, alasan: '' };
+          this.modal = 'batalPem';
+        },
+        async simpanBatalPemutihan() {
+          const f = this.fBP;
+          this.busy.bp = true; this.lastMessage = '';
+          const r = await this.api('batalPemutihan', { idPenerima: f.id, alasan: f.alasan, termasukAwal: !!f.termasukAwal });
+          this.busy.bp = false;
+          if (r === null) return;
+          this.toast(this.lastMessage || 'Pemutihan dibatalkan.');
+          this.loadPenAll();
+          this.api('listLampiran', {}, true).then(l => { if (l) this.lampiranList = l; });
+          await this.openDetail(f.id);
+        },
+        bukaAktifkan(p) {
+          const cair = (p.transaksi || []).filter(t => t.jenis === 'PENCAIRAN_MODAL');
+          const adaAktif = cair.some(t => t.status !== 'BATAL');
+          this.fAk = { id: p.id, nama: p.nama, lampiran: p.lampiran || '', modal: p.modal, cairBatal: cair.length && !adaAktif ? cair[cair.length - 1].noBukti : '', alasan: '' };
+          this.modal = 'aktifkan';
+        },
+        async simpanAktifkan() {
+          const f = this.fAk;
+          this.busy.ak = true; this.lastMessage = '';
+          const r = await this.api('aktifkanPenerima', { id: f.id, alasan: f.alasan });
+          this.busy.ak = false;
+          if (r === null) return;
+          this.toast(this.lastMessage || 'Penerima diaktifkan kembali.');
+          this.loadPenAll();
+          this.api('listLampiran', {}, true).then(l => { if (l) this.lampiranList = l; });
+          await this.openDetail(f.id);
         },
         kembaliKeDetail() { if (this.detail) this.modal = 'detail'; else this.modal = null; },
         async simpanPemutihanDetail() {
