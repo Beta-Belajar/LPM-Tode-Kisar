@@ -2232,6 +2232,40 @@
         }
       }
     </style>
+    <style>
+      .rs-tbl {
+        width: max-content;
+        min-width: 0;
+      }
+      .rs-tbl th,
+      .rs-tbl td {
+        padding-left: 0.55rem;
+        padding-right: 0.55rem;
+      }
+      .rs-tbl .rs-sticky {
+        position: sticky;
+        left: 0;
+        z-index: 1;
+        background: rgba(255, 255, 255, 0.96);
+      }
+      .rs-tbl thead .rs-sticky {
+        z-index: 3;
+        background: inherit;
+      }
+      .rs-tbl .rs-muted {
+        color: #cbd5e1;
+      }
+      .rs-tbl .rs-zero {
+        color: #f59e0b;
+      }
+      .rs-tbl .rs-pay {
+        color: #1d4ed8;
+        font-weight: 600;
+      }
+      .rs-tbl .rs-cur {
+        background: rgba(219, 234, 254, 0.55);
+      }
+    </style>
   </head>
   <body
     class="app-body text-slate-800 antialiased"
@@ -3496,6 +3530,215 @@
           </section>
 
           <!-- ================================================ PENERIMA === -->
+          <section x-show="page === 'setoran'" data-page="setoran">
+            <div class="flex flex-wrap items-end justify-between gap-2 mb-4">
+              <div>
+                <h2 class="text-xl font-extrabold text-navy-900">
+                  Riwayat Setoran Penerima
+                </h2>
+                <p
+                  class="text-sm text-slate-500"
+                  x-text="rs ? ('Tahun ' + rs.tahun + ' · ' + rs.jumlahPenerima + ' penerima · setoran per bulan dari impor Excel (sebelum migrasi) dan transaksi angsuran aplikasi') : 'Memuat riwayat setoran…'"
+                ></p>
+              </div>
+            </div>
+            <div class="card p-4 mb-4">
+              <div class="flex flex-wrap items-center gap-2">
+                <input
+                  class="inp !w-56"
+                  type="search"
+                  placeholder="Cari nama penerima / RT…"
+                  x-model.debounce.250ms="rsF.q"
+                />
+                <select class="inp !w-56" x-model="rsF.lampiran">
+                  <option value="">Semua lampiran</option>
+                  <template x-for="l in rsLampiran()" :key="l.no"
+                    ><option
+                      :value="String(l.no)"
+                      x-text="l.no + '. ' + l.nama"
+                    ></option
+                  ></template>
+                </select>
+                <select
+                  class="inp !w-28"
+                  x-model="rsTahun"
+                  @change="loadRiwayatSetoran()"
+                  title="Pilih tahun"
+                >
+                  <template x-for="y in (rs?.tahunTersedia || [])" :key="y"
+                    ><option
+                      :value="String(y)"
+                      x-text="y"
+                      :selected="String(y) === String(rsTahun)"
+                    ></option
+                  ></template>
+                </select>
+                <label
+                  class="flex items-center gap-2 text-sm text-slate-600 px-1"
+                  ><input type="checkbox" x-model="rsF.hanya" /> Hanya yang
+                  pernah setor</label
+                >
+                <div class="flex flex-wrap gap-2 ml-auto items-center">
+                  <span
+                    class="text-xs text-slate-500"
+                    x-text="rs ? rsRows().length + ' dari ' + rs.jumlahPenerima + ' penerima' : ''"
+                  ></span>
+                  <button
+                    class="btn btn-ghost btn-sm"
+                    @click="loadRiwayatSetoran()"
+                  >
+                    Muat Ulang
+                  </button>
+                  <button
+                    class="btn btn-light btn-sm"
+                    @click="exportXlsx('setoran')"
+                  >
+                    Export Excel
+                  </button>
+                  <button
+                    class="btn btn-primary btn-sm"
+                    @click="pdfRiwayatSetoran()"
+                    :disabled="!!busy.pdfRs"
+                  >
+                    <span x-show="busy.pdfRs" class="spinner"></span>Export PDF
+                  </button>
+                </div>
+              </div>
+            </div>
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-4" x-show="rs">
+              <div class="card p-4">
+                <div class="text-xs text-slate-500">Penerima</div>
+                <div
+                  class="text-2xl font-extrabold text-navy-900"
+                  x-text="num(rs?.jumlahPenerima)"
+                ></div>
+              </div>
+              <div class="card p-4">
+                <div class="text-xs text-slate-500">Sudah Pernah Setor</div>
+                <div class="text-2xl font-extrabold text-navy-900">
+                  <span x-text="num(rs?.jumlahPenyetor)"></span>
+                  <small
+                    class="text-sm text-slate-500"
+                    x-text="'/ ' + num(rs?.jumlahPenerima)"
+                  ></small>
+                </div>
+              </div>
+              <div class="card p-4">
+                <div
+                  class="text-xs text-slate-500"
+                  x-text="'Total Setoran ' + (rs?.tahun || '')"
+                ></div>
+                <div
+                  class="text-xl font-extrabold text-navy-900"
+                  x-text="rp(rs?.totalTahun)"
+                ></div>
+              </div>
+              <div class="card p-4">
+                <div
+                  class="text-xs text-slate-500"
+                  x-text="rsAkhir().label"
+                ></div>
+                <div
+                  class="text-xl font-extrabold text-navy-900"
+                  x-text="rp(rsAkhir().nilai)"
+                ></div>
+              </div>
+            </div>
+            <div class="card">
+              <div class="scroll-x max-h-[70vh] overflow-y-auto">
+                <table class="tbl rs-tbl text-[13px]">
+                  <thead>
+                    <tr>
+                      <th class="num">No</th>
+                      <th class="rs-sticky">Nama Penerima</th>
+                      <th>RT</th>
+                      <th>Lampiran</th>
+                      <template
+                        x-for="(b, bi) in (rs?.bulan || [])"
+                        :key="b.periode"
+                        ><th
+                          class="num"
+                          :class="bi + 1 === rs.bulanKini && 'rs-cur'"
+                          :title="b.label + ' ' + rs.tahun + (b.sumber ? ' · ' + b.sumber : ' · belum ada data')"
+                          x-text="b.label.substring(0, 3)"
+                        ></th
+                      ></template>
+                      <th class="num">Total</th>
+                      <th>Terakhir</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <template x-for="(p, i) in rsRows()" :key="p.id">
+                      <tr>
+                        <td class="num" x-text="i + 1"></td>
+                        <td class="rs-sticky font-semibold whitespace-nowrap">
+                          <button
+                            class="hover:underline text-left"
+                            @click="openDetail(p.id)"
+                            x-text="p.nama"
+                          ></button>
+                        </td>
+                        <td x-text="p.rt || '—'"></td>
+                        <td
+                          class="text-xs whitespace-nowrap"
+                          x-text="p.lampiranNo + '. ' + p.lampiran"
+                        ></td>
+                        <template x-for="(v, vi) in p.sel" :key="vi"
+                          ><td
+                            class="num"
+                            :class="[v === null ? 'rs-muted' : (v > 0 ? 'rs-pay' : 'rs-zero'), vi + 1 === rs.bulanKini && 'rs-cur']"
+                            x-text="v === null ? '—' : (v > 0 ? num(v) : '0')"
+                          ></td
+                        ></template>
+                        <td
+                          class="num rs-pay whitespace-nowrap"
+                          x-text="rp(p.total)"
+                        ></td>
+                        <td
+                          x-text="p.terakhir ? rs.bulan[p.terakhir - 1].label.substring(0, 3) : '—'"
+                        ></td>
+                      </tr>
+                    </template>
+                    <tr x-show="rs && !rsRows().length">
+                      <td colspan="18" class="text-center text-slate-500 py-6">
+                        Tidak ada penerima yang cocok dengan filter.
+                      </td>
+                    </tr>
+                  </tbody>
+                  <tfoot x-show="rs">
+                    <tr class="font-bold">
+                      <td
+                        colspan="4"
+                        x-text="'TOTAL ' + (rs?.tahun || '') + (rsFilterAktif() ? ' (baris tampil)' : '')"
+                      ></td>
+                      <template x-for="(v, vi) in rsTotalBulan()" :key="vi"
+                        ><td
+                          class="num"
+                          :class="[v === null ? 'rs-muted' : (v > 0 ? 'rs-pay' : 'rs-zero'), vi + 1 === rs?.bulanKini && 'rs-cur']"
+                          x-text="v === null ? '—' : num(v)"
+                        ></td
+                      ></template>
+                      <td
+                        class="num whitespace-nowrap"
+                        x-text="rp(rsTotalBulan().reduce((a, v) => a + (v || 0), 0))"
+                      ></td>
+                      <td></td>
+                    </tr>
+                  </tfoot>
+                </table>
+              </div>
+              <p class="text-xs text-slate-500 p-4">
+                Angka = setoran (cicilan bulan ini). Bulan sebelum migrasi
+                diambil dari file Excel bulanan yang diimpor; sejak migrasi
+                (<span x-text="rs?.tanggalMigrasi || '-'"></span>) dari
+                transaksi Angsuran di aplikasi. Tanda <b>&mdash;</b> berarti
+                laporan bulan itu belum ada (belum diimpor) atau penerima belum
+                terdaftar; <b>0</b> berarti terdaftar tetapi belum menyetor.
+                Klik nama untuk membuka detail penerima.
+              </p>
+            </div>
+          </section>
+
           <section x-show="page === 'penerima'" data-page="penerima">
             <div class="flex flex-wrap items-end justify-between gap-2 mb-4">
               <div>
@@ -8804,12 +9047,127 @@
           return doc;
         }
 
+        /* ====================== RIWAYAT SETORAN (F4 lanskap) ====================== */
+        function riwayatSetoran(d, rows, totalBulan, filterTeks, oleh) {
+          const doc = newDoc("l");
+          const y = kopInternal(
+            doc,
+            "RIWAYAT SETORAN PENERIMA DANA PEM",
+            "Tahun " +
+              d.tahun +
+              " · " +
+              (filterTeks || "Semua penerima") +
+              " · " +
+              rows.length +
+              " penerima",
+          );
+          const sel = (v) =>
+            v === null || v === undefined ? "—" : v > 0 ? nf.format(v) : "0";
+          const tot = totalBulan.reduce((a, v) => a + (v || 0), 0);
+          doc.autoTable(
+            Object.assign(gayaTabel(6.6), {
+              startY: y,
+              showHead: "everyPage",
+              head: [
+                ["No", "Nama Penerima", "RT", "Lampiran"]
+                  .concat(d.bulan.map((b) => b.label.substring(0, 3)))
+                  .concat(["Total", "Terakhir"]),
+              ],
+              body: rows.map((p, i) =>
+                [i + 1, p.nama, p.rt || "-", p.lampiranNo + ". " + p.lampiran]
+                  .concat(p.sel.map(sel))
+                  .concat([
+                    nf.format(p.total),
+                    p.terakhir
+                      ? d.bulan[p.terakhir - 1].label.substring(0, 3)
+                      : "—",
+                  ]),
+              ),
+              foot: [
+                [{ content: "TOTAL " + d.tahun, colSpan: 4 }]
+                  .concat(
+                    totalBulan.map((v) => ({
+                      content: v === null ? "—" : nf.format(v),
+                      styles: { halign: "right" },
+                    })),
+                  )
+                  .concat([
+                    { content: nf.format(tot), styles: { halign: "right" } },
+                    "",
+                  ]),
+              ],
+              styles: {
+                font: "helvetica",
+                fontSize: 6.6,
+                cellPadding: 0.9,
+                lineColor: [203, 213, 225],
+                lineWidth: 0.15,
+                textColor: [15, 23, 42],
+                overflow: "linebreak",
+                valign: "middle",
+              },
+              columnStyles: Object.assign(
+                {
+                  0: { halign: "center", cellWidth: 7 },
+                  1: { cellWidth: 44 },
+                  2: { halign: "center", cellWidth: 7 },
+                  3: { cellWidth: 28 },
+                  16: { halign: "right", fontStyle: "bold", cellWidth: 20 },
+                  17: { halign: "center", cellWidth: 12 },
+                },
+                Object.fromEntries(
+                  d.bulan.map((b, i) => [
+                    4 + i,
+                    { halign: "right", cellWidth: 16 },
+                  ]),
+                ),
+              ),
+              didParseCell: (c) => {
+                if (
+                  c.section === "body" &&
+                  c.column.index >= 4 &&
+                  c.column.index <= 15
+                ) {
+                  const t = String(c.cell.raw);
+                  if (t === "—") c.cell.styles.textColor = [180, 188, 200];
+                  else if (t === "0") c.cell.styles.textColor = [217, 119, 6];
+                  else c.cell.styles.textColor = [29, 78, 216];
+                  if (c.column.index - 3 === d.bulanKini)
+                    c.cell.styles.fillColor = [226, 236, 252];
+                }
+              },
+              margin: { left: 10, right: 10, top: 14, bottom: 14 },
+            }),
+          );
+          let yy = doc.lastAutoTable.finalY + 4;
+          if (yy > size(doc).h - 20) {
+            doc.addPage(F4, "l");
+            yy = 18;
+          }
+          doc.setFont("helvetica", "italic");
+          doc.setFontSize(7);
+          doc.setTextColor(110, 120, 135);
+          doc.text(
+            "Tanda — = laporan bulan itu belum ada atau penerima belum terdaftar; 0 = terdaftar tetapi belum menyetor. Sebelum migrasi dari impor Excel, sejak migrasi dari transaksi angsuran aplikasi.",
+            10,
+            yy,
+          );
+          doc.setTextColor(0, 0, 0);
+          kakiHalaman(doc, oleh);
+          doc.setProperties({
+            title: "Riwayat Setoran " + d.tahun,
+            author: "LPM Kelurahan Tode Kisar",
+          });
+          return doc;
+        }
+
         return {
           setAset,
           punyaAset,
           laporanLengkap,
           kartuPenerima,
           kartuSetoran,
+          riwayatSetoran,
           rekapKelompok,
           daftarPenerima,
           muatFontSampul,
@@ -10091,6 +10449,7 @@
               tulis: true,
             },
             { id: "riwayat", label: "Riwayat Transaksi", icon: "&#9776;" },
+            { id: "setoran", label: "Riwayat Setoran", icon: "&#9638;" },
             { id: "penerima", label: "Kelompok Usaha", icon: "&#9817;" },
             { id: "laporan", label: "Laporan Bulanan", icon: "&#9783;" },
             { id: "analisa", label: "Analisa", icon: "&#8776;" },
@@ -10137,6 +10496,9 @@
           lap: null,
           lapPeriode: "",
           periodeList: [],
+          rs: null,
+          rsTahun: "",
+          rsF: { q: "", lampiran: "", hanya: false },
           an: null,
           anPeriode: "",
           anCari: "",
@@ -10413,6 +10775,7 @@
               else if (this.page === "penerima") await this.loadPenerima();
               else if (this.page === "laporan") await this.loadLaporan();
               else if (this.page === "analisa") await this.loadAnalisa();
+              else if (this.page === "setoran") await this.loadRiwayatSetoran();
               else if (this.page === "arsip") await this.loadSurat();
               else if (this.page === "input") await this.loadPenAll();
               else if (this.page === "akun") await this.loadStatusImpor();
@@ -11500,6 +11863,33 @@
                 ],
               };
             }
+            if (jenis === "setoran") {
+              const d = this.rs;
+              if (!d) return null;
+              const tb = this.rsTotalBulan();
+              return {
+                nama:
+                  "Riwayat Setoran Penerima Tahun " +
+                  d.tahun +
+                  " (" +
+                  this.rsFilterTeks() +
+                  ")",
+                head: ["No", "Nama Penerima", "RT", "RW", "Lampiran"]
+                  .concat(d.bulan.map((b) => b.label))
+                  .concat(["Total", "Terakhir Setor"]),
+                rows: this.rsRows().map((p, i) =>
+                  [i + 1, p.nama, p.rt, p.rw, p.lampiranNo + ". " + p.lampiran]
+                    .concat(p.sel.map((v) => (v === null ? "—" : v)))
+                    .concat([
+                      p.total,
+                      p.terakhir ? d.bulan[p.terakhir - 1].label : "—",
+                    ]),
+                ),
+                total: ["TOTAL " + d.tahun, "", "", "", ""]
+                  .concat(tb.map((v) => (v === null ? "—" : v)))
+                  .concat([tb.reduce((a, v) => a + (v || 0), 0), ""]),
+              };
+            }
             if (jenis === "macet") {
               return {
                 nama: "Penerima Cicilan 0 " + (this.an?.label || ""),
@@ -11936,6 +12326,117 @@
               });
             }
             XLSX.writeFile(wb, x.nama + " " + this.stamp() + ".xlsx");
+          },
+          /* ------------------------------------------------ riwayat setoran (matriks per bulan) */
+          async loadRiwayatSetoran() {
+            const r = await this.api("riwayatSetoran", {
+              tahun: this.rsTahun || "",
+            });
+            if (!r) return;
+            this.rs = r;
+            this.rsTahun = String(r.tahun);
+          },
+          rsLampiran() {
+            const m = new Map();
+            (this.rs?.penerima || []).forEach((p) => {
+              if (!m.has(p.lampiranNo))
+                m.set(p.lampiranNo, { no: p.lampiranNo, nama: p.lampiran });
+            });
+            return Array.from(m.values()).sort((a, b) => a.no - b.no);
+          },
+          rsFilterAktif() {
+            return !!(this.rsF.q || this.rsF.lampiran || this.rsF.hanya);
+          },
+          rsRows() {
+            const f = this.rsF,
+              q = String(f.q || "")
+                .trim()
+                .toLowerCase();
+            return (this.rs?.penerima || []).filter((p) => {
+              if (f.hanya && !(p.total > 0)) return false;
+              if (f.lampiran && String(p.lampiranNo) !== f.lampiran)
+                return false;
+              if (
+                q &&
+                !(
+                  p.nama +
+                  " rt " +
+                  p.rt +
+                  " " +
+                  p.rt +
+                  " " +
+                  p.lampiran +
+                  " " +
+                  p.kode
+                )
+                  .toLowerCase()
+                  .includes(q)
+              )
+                return false;
+              return true;
+            });
+          },
+          rsTotalBulan() {
+            if (!this.rs) return [];
+            if (!this.rsFilterAktif()) return this.rs.totalBulan;
+            const t = this.rs.bulan.map((b) => (b.ada ? 0 : null));
+            this.rsRows().forEach((p) =>
+              p.sel.forEach((v, i) => {
+                if (t[i] !== null && v) t[i] += v;
+              }),
+            );
+            return t;
+          },
+          rsAkhir() {
+            const d = this.rs;
+            if (!d) return { label: "Setoran Terakhir", nilai: 0 };
+            for (let i = d.bulan.length - 1; i >= 0; i--)
+              if (d.bulan[i].ada)
+                return {
+                  label: "Setoran " + d.bulan[i].label + " " + d.tahun,
+                  nilai: d.totalBulan[i] || 0,
+                };
+            return { label: "Setoran Terakhir", nilai: 0 };
+          },
+          rsFilterTeks() {
+            const f = this.rsF,
+              b = [];
+            if (f.q) b.push('cari "' + f.q + '"');
+            if (f.lampiran) {
+              const l = this.rsLampiran().find(
+                (x) => String(x.no) === f.lampiran,
+              );
+              b.push("lampiran " + (l ? l.no + ". " + l.nama : f.lampiran));
+            }
+            if (f.hanya) b.push("hanya yang pernah setor");
+            return b.length ? b.join("; ") : "Semua penerima";
+          },
+          async pdfRiwayatSetoran() {
+            if (!this.rs) return;
+            const rows = this.rsRows();
+            if (!rows.length) {
+              this.toast("Tidak ada data untuk diekspor.", "warn");
+              return;
+            }
+            this.busy.pdfRs = true;
+            try {
+              await this.siapkanAsetPdf();
+              PDFLPM.riwayatSetoran(
+                this.rs,
+                rows,
+                this.rsTotalBulan(),
+                this.rsFilterTeks(),
+                this.user?.nama,
+              ).save(
+                this.namaFileAman(
+                  "Riwayat Setoran " + this.rs.tahun + " " + this.stamp(),
+                ) + ".pdf",
+              );
+            } catch (e) {
+              this.toast("Gagal membuat PDF: " + e.message, "error");
+            } finally {
+              this.busy.pdfRs = false;
+            }
           },
           /* ------------------------------------------------ analisa & simulasi cicilan */
           async loadAnalisa() {
