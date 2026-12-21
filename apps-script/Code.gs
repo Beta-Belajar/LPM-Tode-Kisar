@@ -48,7 +48,7 @@ const CONFIG = {
   TZ: 'Asia/Makassar'            // WITA (Kupang)
 };
 
-const APP_VERSION = '1.5.0';
+const APP_VERSION = '1.6.0';
 
 /* Nama tab Google Sheets */
 const SH = {
