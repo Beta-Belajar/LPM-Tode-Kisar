@@ -2219,7 +2219,7 @@
   </div>
 
   <script>
-    const GAS_WEB_APP_URL = "https://script.google.com/macros/s/AKfycbwc62JbpOs78G3BqZolPnIw1KwHV_RC5x3hBBhWoS2NjlQEAwINASCPP9PJ1jY6SdQ1xg/exec";
+    const GAS_WEB_APP_URL = "MASUKKAN_URL_APPS_SCRIPT_DISINI";
 
     /* =====================================================================
      *  LPM Kelurahan Tode Kisar - Frontend (Alpine.js)
@@ -4843,6 +4843,18 @@
         }
       };
     }
+  </script>
+
+  <script>
+    /* Easter egg: buka Inspect > Console, ketik  tqz  lalu Enter. */
+    (function () {
+      const ART = "                                                                                                              ▄▄ ▄██▄\n                                                                                                         ▄▄██▀██▀████\n                                                                                                       ▄▄█▀ █▄▄▄▄▀▀▀▀\n▄▄▄▄▄▄▄▄▄▄▄    ▄▄▄▄▄      ▄▄▄▄▄▄▄▄▄▄      ▄▄▄▄▄     ▄▄▄▄▄      ▄▄▄▄▄▄▄▄▄▄  ▄▄▄▄    ▄▄▄▄  ▄▄▄▄   ▄▄▄▄▄  ▀▀ ▄███████▄    ▄▄▄▄▄\n███████████    ██████     ███████████    ██████▄    █████      ██████████  ████    ████  ████ ▄████▀     ███████████    ▀████▄\n    ████      ████████    ████   █████  ▄███▀███▄   █████      █████▄▄▄▄▄  ████    ████  ████████▀       █████████▀       ▀████▄\n    ████     ████▄▄████   ███████████  ▄████▄████▄  █████      ██████████  ████    ████  ████████▄        ▀█████▀         ▄████▀\n    ████    ████████████  ████████▀▀  ▄███████████▄ █████▄▄▄▄▄ █████▄▄▄▄▄  █████▄▄▄████  ████▀▀████▄       ▀████        ▄████▀\n    ████   ████▀    ▀████ ████       ▄████    ▀████▄██████████ ███████████  ▀████████▀   ████   ████▄       █████      ▄████▀\n    ▀▀▀    ▀▀▀        ▀▀▀  ▀▀▀        ▀▀▀       ▀▀▀  ▀▀▀▀▀▀▀▀▀  ▀▀▀▀▀▀▀▀▀      ▀▀▀▀       ▀▀▀     ▀▀▀       ▀█████     ▀▀▀▀\n                                                                                                             ▀███▀";
+      function tampil() {
+        console.log('%c' + ART, 'font-family: Consolas, "Courier New", monospace; font-size: 10px; line-height: 1.05; color: #3B82F6;');
+        console.log('%cdevelop by AnThoQiz', 'font-family: "Segoe UI", Arial, sans-serif; font-size: 13px; font-weight: 700; letter-spacing: .08em; color: #fff; background: linear-gradient(90deg, #1D4ED8, #06B6D4); padding: 4px 12px; border-radius: 6px;');
+      }
+      try { Object.defineProperty(window, 'tqz', { get: function () { tampil(); return undefined; }, configurable: true }); } catch (e) { /* abaikan */ }
+    })();
   </script>
 </body>
 </html>
